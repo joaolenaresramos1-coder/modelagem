@@ -102,7 +102,67 @@ def bg_mural():
 def bg_white():
     return Image.new("RGB", (W * S, H * S), (250, 250, 248))
 
-BGS = {"navy": bg_navy, "dusk": bg_dusk, "cinema": bg_cinema, "mural": bg_mural, "white": bg_white}
+def _grad(top, bot, cut=1.0):
+    y = np.linspace(0, 1, H * S)[:, None, None] / cut
+    g = np.array(top, np.float32) + (np.array(bot, np.float32) - np.array(top, np.float32)) * np.clip(y, 0, 1)
+    return Image.fromarray(np.ascontiguousarray(np.broadcast_to(g, (H * S, W * S, 3)).astype(np.uint8)))
+
+def bg_ceu():
+    """céu aberto (aviação): azul-marinho no alto clareando no horizonte"""
+    if "ceu" not in _bg: _bg["ceu"] = _grad((18, 32, 62), (96, 140, 182))
+    return _bg["ceu"].copy()
+
+def bg_mar():
+    """céu + mar (porta-aviões); horizonte em y=470"""
+    if "mar" not in _bg:
+        im = _grad((22, 38, 70), (120, 160, 196), 470 / H); d = ImageDraw.Draw(im, "RGBA")
+        d.rectangle(P((0, 470), (1280, 720)), fill=(24, 56, 86, 255))
+        d.rectangle(P((0, 470), (1280, 520)), fill=(40, 78, 110, 255))
+        _bg["mar"] = im
+    return _bg["mar"].copy()
+
+def bg_pista():
+    """céu + campo com pista de pouso; chão em y=560"""
+    if "pista" not in _bg:
+        im = _grad((22, 38, 70), (130, 168, 196), 560 / H); d = ImageDraw.Draw(im, "RGBA")
+        d.polygon(P((0, 520), (260, 490), (560, 515), (900, 480), (1280, 505), (1280, 560), (0, 560)), fill=(60, 80, 90, 255))
+        d.rectangle(P((0, 560), (1280, 720)), fill=(58, 78, 52, 255))
+        d.rectangle(P((0, 590), (1280, 640)), fill=(62, 64, 68, 255))
+        for i in range(0, 1280, 120): d.rectangle(P((i, 612), (i + 60, 618)), fill=(230, 230, 230, 255))
+        _bg["pista"] = im
+    return _bg["pista"].copy()
+
+def bg_campo():
+    """céu + morros + campo aberto (sem pista); chão em y=560"""
+    if "campo" not in _bg:
+        im = _grad((22, 38, 70), (150, 170, 190), 560 / H); d = ImageDraw.Draw(im, "RGBA")
+        d.polygon(P((0, 520), (260, 470), (560, 515), (900, 465), (1280, 505), (1280, 560), (0, 560)), fill=(60, 80, 90, 255))
+        d.rectangle(P((0, 560), (1280, 720)), fill=(58, 78, 52, 255))
+        _bg["campo"] = im
+    return _bg["campo"].copy()
+
+def bg_noite():
+    """céu noturno com chão escuro em y=600"""
+    if "noite" not in _bg:
+        im = _grad((6, 10, 22), (34, 46, 74), 600 / H); d = ImageDraw.Draw(im, "RGBA")
+        d.polygon(P((0, 600), (300, 575), (700, 598), (1000, 570), (1280, 590), (1280, 720), (0, 720)), fill=(14, 18, 24, 255))
+        _bg["noite"] = im
+    return _bg["noite"].copy()
+
+random.seed(11)
+NUVENS = [(random.random() * 1.6, random.uniform(90, 520), random.uniform(40, 110), random.uniform(0.5, 1.4)) for _ in range(9)]
+def nuvens(d, T, vel=1.0, ymax=520, alpha=1.0):
+    """nuvens em paralaxe correndo para a esquerda (dá a sensação de que o avião voa para a direita)"""
+    for fx, y, r, z in NUVENS:
+        if y > ymax: continue
+        x = ((fx * (W + 600) - T * 60 * vel * z) % (W + 600)) - 300
+        al = int((26 + 30 * z) * alpha)
+        for dx, dy, k in ((0, 0, 1.0), (r * 0.8, r * 0.15, 0.75), (-r * 0.75, r * 0.2, 0.7), (r * 0.3, -r * 0.3, 0.7)):
+            rr = r * k * z
+            d.ellipse(P((x + dx - rr * 1.5, y + dy - rr * 0.6), (x + dx + rr * 1.5, y + dy + rr * 0.6)), fill=(235, 242, 250, al))
+
+BGS = {"navy": bg_navy, "dusk": bg_dusk, "cinema": bg_cinema, "mural": bg_mural, "white": bg_white,
+       "ceu": bg_ceu, "ceu_rapido": bg_ceu, "mar": bg_mar, "pista": bg_pista, "campo": bg_campo, "noite": bg_noite}
 
 random.seed(7)
 DUST = [(random.random() * W, random.random() * H, random.uniform(0.6, 1.8), random.uniform(4, 14)) for _ in range(70)]
@@ -124,7 +184,9 @@ def label(d, x, y, txt, a=1.0, size=15, color=WHITE, anchor="c"):
 def callout(d, t, t0, ax, ay, lx, ly, txt, color=WHITE):
     p = ramp(t, t0, 0.4)
     if p <= 0: return
-    focus(t0, (ax + lx) / 2, (ay + ly) / 2, abs(lx - ax) + 220, abs(ly - ay) + 80)
+    lw = len(txt) * 11 + 20                       # largura aproximada do rótulo: a câmera enquadra o texto inteiro
+    x0c, x1c = (min(ax, lx - lw), max(ax, lx)) if lx < ax else (min(ax, lx), max(ax, lx + lw))
+    focus(t0, (x0c + x1c) / 2, (ay + ly) / 2, x1c - x0c + 60, abs(ly - ay) + 80)
     pr = 4 + 3 * (0.5 + 0.5 * math.sin(NOW[0] * 4 + ax))
     d.ellipse(P((ax - pr - 4, ay - pr - 4), (ax + pr + 4, ay + pr + 4)), outline=A(GOLD, 90 * p), width=S)
     d.ellipse(P((ax - 4, ay - 4), (ax + 4, ay + 4)), fill=A(GOLD, 255 * p))
@@ -501,6 +563,19 @@ def ambient(im, bg, T):
         for k in range(3):   # pássaros/fumaça distante passando
             bx = (T * (18 + k * 7) + k * 400) % (W + 200) - 100; by = 200 + k * 40 + 6 * math.sin(T * 2 + k)
             d.line(P((bx - 8, by - 4), (bx, by), (bx + 8, by - 4)), fill=(40, 30, 50, 160), width=2 * S)
+    elif bg in ("ceu", "ceu_rapido"):
+        nuvens(d, T, 1.0 if bg == "ceu" else 6.0)
+    elif bg == "mar":
+        nuvens(d, T, 0.4, 380, 0.8)
+        for i in range(26):
+            x = ((i * 97 + T * 30) % (W + 100)) - 50; y = 480 + (i * 53) % 230
+            d.line(P((x, y), (x + 40, y)), fill=(200, 225, 245, 40), width=2 * S)
+    elif bg in ("pista", "campo"):
+        nuvens(d, T, 0.5, 420, 0.8)
+    elif bg == "noite":
+        for i in range(60):
+            x = (i * 211) % W; y = (i * 97) % 520; tw = 0.5 + 0.5 * math.sin(T * 2 + i)
+            d.ellipse(P((x - 1.2, y - 1.2), (x + 1.2, y + 1.2)), fill=(230, 235, 255, int(60 + 100 * tw)))
     elif bg == "mural":
         x = (T * 40) % (W + 600) - 300
         d.ellipse(P((x - 300, 100), (x + 300, 620)), fill=(255, 240, 200, 6))

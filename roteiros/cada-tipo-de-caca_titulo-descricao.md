@@ -13,19 +13,19 @@ Cada Tipo de Caça Explicado em 13 Minutos
 
 Qual a diferença entre um interceptador, um caça de superioridade aérea e um caça multimissão? Por que o F-117 "invisível" foi derrubado? Neste vídeo, o Explicação Militar explica os 12 tipos de caça, do caça a hélice da Segunda Guerra ao drone de combate sem piloto, com a história, os números e os aviões que o Brasil usou e usa: P-47, Gloster Meteor, Mirage III, F-5, AMX, A-4 Skyhawk e Gripen.
 
-⏱️ Capítulos (tempos ajustados depois da narração final)
+⏱️ Capítulos
 0:00 Caça a hélice
-Caça a jato de primeira geração
-Interceptador
-Caça leve
-Caça-bombardeiro
-Caça de superioridade aérea
-Caça embarcado
-Caça de decolagem vertical
-Caça multimissão
-Caça furtivo
-Caça de sexta geração
-Drone de combate
+1:07 Jato de 1ª geração
+2:05 Interceptador
+3:15 Caça leve
+4:16 Caça-bombardeiro
+5:23 Superioridade aérea
+6:26 Caça embarcado
+7:32 Decolagem vertical
+8:41 Multimissão
+9:43 Caça furtivo
+10:46 Sexta geração
+11:40 Drone de combate
 
 💬 Pousar em porta-aviões à noite ou decolar na vertical: o que você acha mais difícil? Deixa nos comentários!
 

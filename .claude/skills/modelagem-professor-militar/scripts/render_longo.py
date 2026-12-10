@@ -101,6 +101,9 @@ def plan_camera(seg, k, shots, sb):
     rnd = __import__("random").Random(int(st * 1000))
     if k == 0:
         return (640, 360, 1.0), (640 + rnd.uniform(-20, 20), 360, 1.07)
+    if getattr(seg["fn"], "larga", False):     # cena com avião/personagem cruzando a tela: câmera aberta, só deriva
+        dx = rnd.choice((-1, 1)) * rnd.uniform(15, 30); z = rnd.uniform(1.02, 1.08)
+        return (640 - dx, 360, z), (640 + dx, 360 + rnd.uniform(-8, 8), z * rnd.choice((0.96, 1.04)))
     FOCUS.clear(); NOW[0] = en
     im = BGS[seg["bg"]](); d = ImageDraw.Draw(im, "RGBA")
     seg["fn"](im, d, rel1 - 0.02, seg["wd"])
@@ -322,7 +325,8 @@ def main():
         times = []
         for s in segs:
             if s["kind"] == "cena": times.append(s["start"] + 0.85 * (s["end"] - s["start"]))
-        times = [segs[0]["start"] + 0.6] + times[:59]
+        pg = int(os.environ.get("PREVIEW_PAG", "0"))   # PREVIEW_PAG=1 mostra as cenas 60 em diante
+        times = ([segs[0]["start"] + 0.6] + times)[pg * 60:(pg + 1) * 60]
         tiles = [frame_at(T) for T in times]
         cols = 6; rows = math.ceil(len(tiles) / cols)
         sheet = Image.new("RGB", (cols * 426, rows * 240))

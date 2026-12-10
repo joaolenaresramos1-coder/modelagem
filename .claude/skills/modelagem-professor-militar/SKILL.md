@@ -52,6 +52,8 @@ def cena(im, d, t, Wd):
     projetil_voando(d, t, 3.3, 620, 520, 1300)     # bala com rastro
 ```
 Ações: `walk`/`run` (`ate=` destino x, `vel=`), `aim`, `crouch`, `fire` (`tiros`, `cad`, `agachado`), `prone`, `throw` (`ate=` alvo, `dur=` voo), `point`, `fall`, `idle`. Para descobrir o tempo de uma palavra dentro da cena, use os `words.json` (tempo da palavra − tempo do gatilho da cena). Exemplo pronto: `scripts/demo_acao.py` (gera `videos/demo_acao.mp4`).
+Para temas de **aviação** use `scripts/jets.py`: `caca(d, x, y, s, modelo, ang=, chama=, fab=, gancho=, bocal=, misseis=, bombas=)` (perfil; modelos p47, spit, me262, meteor, mig25, mirage, f5, amx, f15, su27, a4, harrier, f35, gripen, f16, f18, f117, f22, sexta, drone), `planta(...)` (vista de cima, `sem_asa=`), `voo(t, t0, dur, p0, p1, arco, curva)` + `rastro(...)` (avião cruzando a tela), `missil`, `explosao`, `radar`, `pulso_radar` (onda e eco), `porta_avioes`, `turbina` (motor em corte com o ar correndo), `cocar` (FAB), `drone_bando`. Fundos extras: `ceu`, `ceu_rapido` (nuvens correndo), `mar`, `pista`, `campo`, `noite`. Exemplo completo: `scripts/storyboard_cada_caca.py`.
+Cenas com algo cruzando a tela levam o decorador `@larga` (câmera aberta, só deriva) para a câmera não cortar a ação. Para revisar mais de 60 cenas: `PREVIEW_PAG=1 python3 render_longo.py ... --preview p2.jpg`.
 Meta por cena: **pelo menos 1 ação de personagem ou objeto a cada frase**, além da câmera. Cenário vazio com câmera andando = cena reprovada.
 
 ### 4. Narração (voz)
