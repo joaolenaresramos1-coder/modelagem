@@ -1,0 +1,63 @@
+---
+name: modelagem-professor-militar
+description: Modelar vídeos no formato do canal "Professor Militar" (vídeos-lista explicativos sobre armas, calibres, miras e mitos, com narração TTS calma e animação flat azul-marinho ou quadro branco). Use para criar títulos, roteiros, narração, storyboard sincronizado e renderizar vídeos (longos ou de teste/Shorts) nesse estilo.
+---
+
+# Modelagem do canal "Professor Militar"
+
+Antes de escrever qualquer coisa, leia `references/relatorio-completo.md` (análise de 3 vídeos do canal: formato, storytelling, narração, visual, retenção e CTAs). Use `references/template-roteiro.md` como molde do roteiro.
+
+## Passo a passo
+
+### 1. Tema e título
+1. Escolha um tema que vire **lista de 12 itens ordenáveis numa escada** (do simples/fraco ao complexo/extremo). Ex.: tipos de coronha, tipos de ação (ferrolho, semi, auto), munições especiais, mitos de filme, coletes por nível.
+2. Título num destes padrões:
+   - `Cada [Coisa] Explicado em N Minutos`
+   - `[Coisas] (do X ao Y) em N Minutos`
+   - `[Coisas] Que Todo Mundo Acha Verdade`
+3. Para um teste/Short: 1 item só, 30–60 s, mantendo o HUD `01 / 12`.
+
+### 2. Roteiro (o storytelling)
+1. **Sem introdução.** A primeira frase é o item 1: `"[Nome], [apelido]."`
+2. Cada item segue os 7 passos: **nome+apelido → como funciona → origem com data → onde está hoje (com exemplo brasileiro) → virada → limites+números com fonte → aforismo de 2–5 palavras.**
+3. Frases de 3–12 palavras, ~170 palavras/min. Termos técnicos explicados entre vírgulas. Paralelismos ("pouca energia, não pouca capacidade de ferir").
+4. Uma frase-gatilho de virada por item: "O que quase ninguém sabe", "Mas tem um porém", "Aqui o filme mente", "O que a maioria entende errado", "Parece igual, não é?".
+5. Números sempre com unidade e fonte. Se não tiver certeza de um número, **não invente**: corte o número ou diga que é estimativa. Lei: cite o ano e diga "vale conferir a norma em vigor".
+6. Uma pergunta para comentários no meio do vídeo. Encerramento ≤ 6 s ("Por hoje é só… se inscreve e ativa o sininho… até a próxima").
+7. Tom: professor neutro e calmo. Educativo e de segurança; nada de instrução para fabricar/modificar armas, burlar lei ou machucar alguém.
+
+### 3. Storyboard sincronizado
+Para cada frase, defina a **palavra-gatilho** e o **elemento** que entra nela (tabela do template). Regra de ouro: algo novo na tela a cada 1–2 s, exatamente quando a palavra é falada.
+
+Elementos do kit (estilo azul-marinho):
+- HUD fixo `0X / 12 NOME` + 12 pontinhos (canto sup. esq.); rótulo de seção cinza espaçado (canto sup. dir.).
+- Chamada: ponto dourado + linha que se desenha + rótulo branco caixa alta.
+- Cartão de número: caixa escura, número dourado grande, legenda pequena.
+- Cenários: cinema "NO FILME" (cortina vermelha), mural verde com documento, estande de tiro, campo ao entardecer, vitrine de museu.
+- Adesivo branco com nome em fonte Comic antes de cada item.
+- Paleta: navy `#0E1626`/`#16223A`, dourado `#ECC460`, branco gelo `#EBEEF2`, vermelho `#CD2D2D`.
+
+### 4. Narração (voz)
+- Edge TTS, voz `pt-BR-AntonioNeural`, `rate=+10%`, `pitch=-3Hz` (soa próxima da do canal).
+- `scripts/tts.py` gera o MP3 **e os tempos de cada palavra** (`.words.json`) — é isso que permite sincronizar a animação com a fala.
+- No container com proxy, o script já força o certificado `/root/.ccr/ca-bundle.crt`.
+
+### 5. Renderização (vídeo de exemplo incluído)
+```bash
+pip install edge-tts numpy pillow   # ffmpeg precisa estar instalado
+python3 scripts/gerar_voz.py saida/voz          # lê CENAS de scripts/roteiro.py
+python3 scripts/render.py saida/voz saida/video.mp4
+python3 scripts/render.py saida/voz x out/preview.jpg preview   # só uma prévia em grade
+```
+- `scripts/roteiro.py`: lista `CENAS = [(nome_da_cena, texto_narrado), ...]`.
+- `scripts/render.py`: cada cena é uma função `sc_<nome>(im, d, t, T, Wd)`; `Wd("palavra")` devolve o instante em que a palavra é falada naquela cena → use como gatilho de entrada dos elementos. Já tem: fundo navy com grade/poeira/push-in, HUD, chamadas, cartões de número, pílula NO FILME, pistola, cartucho em corte, figura flat, mural com documento, botão de inscrição, trilha sintetizada e whoosh nos cortes.
+- Para um tema novo: escreva o roteiro em `roteiro.py`, crie/adapte as funções `sc_*` e registre em `SCENES`.
+- Saída: 1280×720, 30 fps, H.264 + AAC.
+
+### 6. Checagem final
+- [ ] Primeira frase já é conteúdo? Gancho de quebra de expectativa em ≤ 5 s?
+- [ ] Todos os itens têm apelido, virada e aforismo?
+- [ ] Todo número tem fonte? Nada inventado?
+- [ ] Algo entra na tela a cada 1–2 s, na palavra certa?
+- [ ] HUD e rótulo de seção corretos em toda cena?
+- [ ] Duração e CTA (comentário no meio, outro curto) ok?
