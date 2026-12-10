@@ -64,7 +64,19 @@ python3 scripts/render.py saida/voz x out/preview.jpg preview   # só uma prévi
 5. Prévia de todas as cenas: mesmo comando com `--preview saida/prev.jpg`.
 6. Render: sem `--check`/`--preview` (24 fps, `--jobs 4` em paralelo). Inclui HUD 0X/12, adesivo branco por item, chip de inscrição + like (início do item 2 e do 7, e no encerramento), cartão final com a logo, trilha discreta e whoosh nos cortes.
 
-### 6. Checagem final
+### 6. Entrega — SEMPRE com título e descrição
+Todo vídeo entregue vai junto com um arquivo `roteiros/<tema>_titulo-descricao.md` contendo:
+1. **Título** no padrão do canal + 2–3 alternativas para teste A/B.
+2. **Descrição** do YouTube:
+   - Gancho em 2–3 perguntas ("Porta de carro segura bala?…") e uma frase com o que o vídeo entrega.
+   - **Capítulos** com o tempo de início de cada item (o `render_longo.py --check` imprime a lista pronta).
+   - A pergunta para os comentários, igual à do vídeo.
+   - CTA: like, inscrição no **Explicação Militar** e sininho.
+   - Fontes resumidas e o aviso de conteúdo educativo/segurança.
+   - De 5 a 10 hashtags.
+3. **Tags**: de 15 a 25 termos separados por vírgula.
+
+### 7. Checagem final
 - [ ] Primeira frase já é conteúdo? Gancho de quebra de expectativa em ≤ 5 s?
 - [ ] Todos os itens têm apelido, virada e aforismo?
 - [ ] Todo número tem fonte? Nada inventado?

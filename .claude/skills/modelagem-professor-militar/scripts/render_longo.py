@@ -126,6 +126,7 @@ def plan_camera(seg, k, shots, sb):
 
 def cam_box(c, z):
     cx, cy, _ = c
+    z = max(1.0, z)
     cw, ch = W / z, H / z
     cx = min(max(cx, cw / 2), W - cw / 2); cy = min(max(cy, ch / 2), H - ch / 2)
     return ((cx - cw / 2) * S, (cy - ch / 2) * S, (cx + cw / 2) * S, (cy + ch / 2) * S)
@@ -305,6 +306,10 @@ def main():
                     wd(node.args[0].value)
     for s in segs: print(f"{s['start']:7.2f}  {s['item']+1:02d} {s['kind']:7s} {s.get('sec','')}")
     print("\n".join(G["log"]) or "todos os gatilhos encontrados")
+    print("\nCapítulos para a descrição:")
+    for s in segs:
+        if s["kind"] == "sticker":
+            st = max(0, int(s["start"])); print(f"{st // 60}:{st % 60:02d} {sb.ITENS[s['item']]['nome']}")
     if a.check: return
     if a.trecho:
         t0, t1 = a.trecho
