@@ -37,6 +37,23 @@ Elementos do kit (estilo azul-marinho):
 - Adesivo branco com nome em fonte Comic antes de cada item.
 - Paleta: navy `#0E1626`/`#16223A`, dourado `#ECC460`, branco gelo `#EBEEF2`, vermelho `#CD2D2D`.
 
+**Regra obrigatória — todo verbo da narração vira AÇÃO na tela** (pedido do dono do canal: só mexer a câmera não basta).
+Se a frase diz "o soldado se aproxima", ele anda; "outro corre", ele corre; "se joga no chão", ele deita; "mira/atira", ele mira e atira (recuo, clarão, cápsulas, fumaça); "arremessa a granada", o braço gira e a granada voa e explode; "cai/é atingido", ele cai. Objetos também agem: projétil voa, porta abre, estilhaços saem, fumaça sobe.
+Use `scripts/anim.py` dentro da função da cena, disparando a ação no tempo da palavra (o `t` da cena já começa no gatilho):
+```python
+from anim import Ator, projetil_voando, mover
+def cena(im, d, t, Wd):
+    a = Ator(-80, 600, 1.15)                       # x, y do pé, escala (farda=, capacete=, arma="fuzil"/None, vira=1/-1)
+    a.acao(0.2, "walk", ate=430).acao(2.6, "aim").acao(3.3, "fire", tiros=4, cad=0.18)
+    b = Ator(1380, 640, 1.0, farda=(110, 100, 70))
+    b.acao(1.5, "run", ate=820).acao(3.0, "prone").acao(4.6, "fire", tiros=3)
+    c = Ator(150, 610); c.acao(6.0, "throw", ate=1220, dur=1.0).acao(9.0, "crouch")
+    for at in (b, a, c): at.desenhar(d, t)
+    projetil_voando(d, t, 3.3, 620, 520, 1300)     # bala com rastro
+```
+Ações: `walk`/`run` (`ate=` destino x, `vel=`), `aim`, `crouch`, `fire` (`tiros`, `cad`, `agachado`), `prone`, `throw` (`ate=` alvo, `dur=` voo), `point`, `fall`, `idle`. Para descobrir o tempo de uma palavra dentro da cena, use os `words.json` (tempo da palavra − tempo do gatilho da cena). Exemplo pronto: `scripts/demo_acao.py` (gera `videos/demo_acao.mp4`).
+Meta por cena: **pelo menos 1 ação de personagem ou objeto a cada frase**, além da câmera. Cenário vazio com câmera andando = cena reprovada.
+
 ### 4. Narração (voz)
 - Edge TTS, voz `pt-BR-AntonioNeural`, `rate=+10%`, `pitch=-3Hz` (soa próxima da do canal).
 - `scripts/tts.py` gera o MP3 **e os tempos de cada palavra** (`.words.json`) — é isso que permite sincronizar a animação com a fala.
@@ -81,5 +98,6 @@ Todo vídeo entregue vai junto com um arquivo `roteiros/<tema>_titulo-descricao.
 - [ ] Todos os itens têm apelido, virada e aforismo?
 - [ ] Todo número tem fonte? Nada inventado?
 - [ ] Algo entra na tela a cada 1–2 s, na palavra certa?
+- [ ] Cada verbo de ação da narração (aproxima, corre, atira, joga, cai, explode…) aparece ACONTECENDO na tela, não só um boneco parado?
 - [ ] HUD e rótulo de seção corretos em toda cena?
 - [ ] Duração e CTA (comentário no meio, outro curto) ok?

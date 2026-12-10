@@ -154,3 +154,10 @@ Como o motor reproduz isso (`render_longo.py` + `kit.py`):
 - `ambient`: feixe de luz varrendo (azul), cintilação do projetor e feixe oscilando (cinema), sol pulsando e pássaros (entardecer).
 - `numcard` conta até o valor e entra com pulo; `tag` desliza; `label` sobe; soldados respiram; anéis de som e fumaça se movem sem parar.
 - Regra para storyboards novos: **cena com no máximo ~8 s e 3–5 elementos**; se a frase muda de assunto, é cena nova.
+
+### 9.1 Ação dentro da cena (feedback do dono do canal após o 1º vídeo longo)
+Câmera e planos resolveram o "parado", mas **as cenas em si continuavam estáticas**: a narração dizia "o soldado se aproxima, outro corre" e o soldado ficava parado. A regra a partir de agora:
+- **Todo verbo da narração vira ação na tela, no instante da palavra.** Aproximar = andar; correr = correr; deitar/se jogar = deitar; mirar/atirar = mirar + recuo + clarão + cápsulas; arremessar = arco do braço + granada voando + explosão; ser atingido = cair.
+- **Objetos também agem**: projétil cruza a tela, porta abre, estilhaço voa, fumaça sobe, ponteiro gira.
+- O motor é `scripts/anim.py` (classe `Ator` com linha do tempo de ações e poses articuladas — tronco, coxas, canelas, braços — com ciclos de caminhada/corrida e transições suaves). Demo: `scripts/demo_acao.py`.
+- A câmera continua (planos de 2–3 s), mas agora ela acompanha alguém fazendo algo.
