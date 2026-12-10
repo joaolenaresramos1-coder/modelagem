@@ -436,17 +436,51 @@ def hud(im, n, total, title, kind):
         cx = 66 + i * 18; r = 4 if i == n - 1 else 2.5
         d.ellipse([cx - r, 64 - r, cx + r, 64 + r], fill=GOLD if i == n - 1 else (120, 130, 150))
 
+CANAL = "Explicação Militar"
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "logo.png")
+_logo = None
+def logo_img(sz):
+    """logo do canal recortado em círculo (assets/logo.png); sem arquivo, usa as iniciais"""
+    global _logo
+    if not os.path.exists(LOGO): return None
+    if _logo is None or _logo.width != sz:
+        lg = Image.open(LOGO).convert("RGBA").resize((sz, sz), Image.LANCZOS)
+        m = Image.new("L", (sz, sz), 0); ImageDraw.Draw(m).ellipse([0, 0, sz - 1, sz - 1], fill=255)
+        lg.putalpha(Image.composite(lg.split()[3], m, m)); _logo = lg
+    return _logo
+
+def thumbs_up(d, x, y, s, col):
+    """ícone de like (polegar para cima) desenhado em vetor; (x,y)=canto sup. esq."""
+    d.rounded_rectangle([x, y + 9 * s, x + 6 * s, y + 22 * s], int(1.5 * s), fill=col)
+    d.polygon([(x + 8 * s, y + 10 * s), (x + 13 * s, y + 2 * s), (x + 15 * s, y + 1 * s), (x + 16 * s, y + 4 * s),
+               (x + 14 * s, y + 9 * s), (x + 21 * s, y + 9 * s), (x + 22 * s, y + 12 * s), (x + 19 * s, y + 22 * s),
+               (x + 8 * s, y + 22 * s)], fill=col)
+
 def subscribe(im, t, t0):
+    """chip do canal: logo + nome + botão INSCREVER-SE + botão de like (entra deslizando)"""
     p = ramp(t, t0, 0.35)
     if p <= 0: return
-    d = ImageDraw.Draw(im, "RGBA")
-    x, y = 70, 620
-    d.rounded_rectangle([x, y, x + 280, y + 62], 31, fill=(255, 255, 255, int(245 * p)))
-    d.ellipse([x + 8, y + 7, x + 56, y + 55], fill=(20, 40, 30, int(255 * p)))
-    d.text((x + 32, y + 31), "PM", font=font("mon8", 16), fill=GOLD + (int(255 * p),), anchor="mm")
-    d.text((x + 68, y + 20), "Seu Canal", font=font("mon8", 16), fill=(20, 20, 20, int(255 * p)), anchor="lm")
-    d.rounded_rectangle([x + 68, y + 34, x + 190, y + 54], 10, fill=(220, 30, 30, int(255 * p)))
-    d.text((x + 129, y + 44), "INSCREVER-SE", font=font("mon8", 11), fill=(255, 255, 255, int(255 * p)), anchor="mm")
+    d = ImageDraw.Draw(im, "RGBA"); A = int(255 * p)
+    x, y = 70 - int((1 - p) * 40), 618
+    d.rounded_rectangle([x, y, x + 300, y + 64], 32, fill=(255, 255, 255, int(245 * p)))
+    lg = logo_img(50)
+    if lg is not None:
+        if p > 0.5: im.paste(lg, (x + 7, y + 7), lg)
+    else:
+        d.ellipse([x + 7, y + 7, x + 57, y + 57], fill=(20, 40, 30, A))
+        d.text((x + 32, y + 32), "EM", font=font("mon8", 17), fill=GOLD + (A,), anchor="mm")
+    d.text((x + 68, y + 21), CANAL, font=font("mon8", 16), fill=(20, 20, 20, A), anchor="lm")
+    # botão inscrever (vira "INSCRITO" cinza 1 s depois, como um clique)
+    clicked = t > t0 + 1.2
+    d.rounded_rectangle([x + 68, y + 35, x + 196, y + 56], 10, fill=((120, 120, 120, A) if clicked else (220, 30, 30, A)))
+    d.text((x + 132, y + 45.5), "INSCRITO" if clicked else "INSCREVER-SE", font=font("mon8", 11),
+           fill=(255, 255, 255, A), anchor="mm")
+    # botão like
+    lx = x + 206
+    liked = t > t0 + 1.8
+    d.rounded_rectangle([lx, y + 33, lx + 80, y + 58], 12, fill=((30, 110, 230, A) if liked else (235, 235, 235, A)))
+    thumbs_up(d, lx + 10, y + 34, 1.0, (255, 255, 255, A) if liked else (40, 40, 40, A))
+    d.text((lx + 56, y + 45.5), "LIKE", font=font("mon8", 11), fill=((255, 255, 255, A) if liked else (40, 40, 40, A)), anchor="mm")
 
 # ---------- linha do tempo ----------
 def main():

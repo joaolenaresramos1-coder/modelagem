@@ -53,6 +53,7 @@ python3 scripts/render.py saida/voz x out/preview.jpg preview   # só uma prévi
 - `scripts/render.py`: cada cena é uma função `sc_<nome>(im, d, t, T, Wd)`; `Wd("palavra")` devolve o instante em que a palavra é falada naquela cena → use como gatilho de entrada dos elementos. Já tem: fundo navy com grade/poeira/push-in, HUD, chamadas, cartões de número, pílula NO FILME, pistola, cartucho em corte, figura flat, mural com documento, botão de inscrição, trilha sintetizada e whoosh nos cortes.
 - Para um tema novo: escreva o roteiro em `roteiro.py`, crie/adapte as funções `sc_*` e registre em `SCENES`.
 - Saída: 1280×720, 30 fps, H.264 + AAC.
+- **Canal: "Explicação Militar"** (constante `CANAL` em `render.py`). O chip de inscrição mostra logo + nome + botão INSCREVER-SE (vira INSCRITO) + botão LIKE (fica azul). Coloque o logo em `assets/logo.png` (quadrado); sem o arquivo, aparecem as iniciais "EM".
 
 ### 6. Checagem final
 - [ ] Primeira frase já é conteúdo? Gancho de quebra de expectativa em ≤ 5 s?
