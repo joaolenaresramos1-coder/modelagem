@@ -55,6 +55,15 @@ python3 scripts/render.py saida/voz x out/preview.jpg preview   # só uma prévi
 - Saída: 1280×720, 30 fps, H.264 + AAC.
 - **Canal: "Explicação Militar"** (constante `CANAL` em `render.py`). O chip de inscrição mostra logo + nome + botão INSCREVER-SE (vira INSCRITO) + botão LIKE (fica azul). Coloque o logo em `assets/logo.png` (quadrado); sem o arquivo, aparecem as iniciais "EM".
 
+### 5b. Vídeo longo a partir de um áudio pronto (fluxo usado em "Mitos de Filme de Guerra")
+1. O usuário manda a narração já gravada/gerada (WAV/MP3).
+2. Transcrever com tempo por palavra:
+   `ffmpeg -i narracao.wav -ac 1 -ar 16000 narr16k.wav && python3 -I scripts/tr_words.py narr16k.wav saida/narr` → `saida/narr.words.json`
+3. Escrever o storyboard (`scripts/storyboard_<tema>.py`, modelo: `storyboard_mitos_guerra.py`): para cada item, `inicio` (frase que abre o item, mostra o adesivo), `st` (ícone do adesivo) e `cenas` = `(frase que inicia a cena, fundo, rótulo de seção, função)`. Fundos: `navy`, `dusk`, `cinema`, `mural`. Desenhos e textos vêm de `scripts/kit.py`.
+4. Conferir gatilhos: `python3 scripts/render_longo.py storyboard_<tema> narracao.wav saida/narr.words.json saida/video.mp4 --check` — lista as cenas com o tempo e os gatilhos não achados ou aproximados (a transcrição erra nomes: ajuste a frase para como ela foi transcrita).
+5. Prévia de todas as cenas: mesmo comando com `--preview saida/prev.jpg`.
+6. Render: sem `--check`/`--preview` (24 fps, `--jobs 4` em paralelo). Inclui HUD 0X/12, adesivo branco por item, chip de inscrição + like (início do item 2 e do 7, e no encerramento), cartão final com a logo, trilha discreta e whoosh nos cortes.
+
 ### 6. Checagem final
 - [ ] Primeira frase já é conteúdo? Gancho de quebra de expectativa em ≤ 5 s?
 - [ ] Todos os itens têm apelido, virada e aforismo?

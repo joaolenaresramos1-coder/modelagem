@@ -1,0 +1,275 @@
+"""Renderiza um vídeo longo a partir de: áudio de narração pronto + transcrição com tempo por palavra + storyboard.
+Uso:
+  python3 render_longo.py <storyboard_modulo> <narracao.wav> <palavras.json> <saida.mp4> [--preview prev.jpg] [--check]
+<palavras.json> = [[inicio, fim, "palavra"], ...] (gerado por tr_words.py / faster-whisper com word_timestamps).
+"""
+import sys, os, json, re, math, unicodedata, difflib, subprocess, importlib, argparse
+from multiprocessing import Pool
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *
+
+FPS = 24
+CANAL = "Explicação Militar"
+
+def norm(w):
+    w = unicodedata.normalize("NFKD", w.lower()); w = "".join(c for c in w if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]", "", w)
+
+class Align:
+    def __init__(self, words):
+        self.t = []; self.w = []
+        for a, b, x in words:
+            for part in re.split(r"[\s\-]+", x):
+                n = norm(part)
+                if n: self.t.append(a); self.w.append(n)
+    def find(self, phrase, lo=0, hi=None):
+        toks = [norm(x) for x in re.split(r"[\s\-]+", phrase) if norm(x)]
+        hi = len(self.w) if hi is None else min(hi, len(self.w))
+        best, bi = 0, None; k = len(toks)
+        for i in range(lo, max(lo, hi - k + 1)):
+            sc = sum(difflib.SequenceMatcher(None, toks[j], self.w[i + j]).ratio() for j in range(k)) / k
+            if sc > best + 1e-9: best, bi = sc, i
+            if sc == 1.0: break
+        # tentativa com tokens juntos (números como "3 540" -> "3540")
+        joined = "".join(toks)
+        for i in range(lo, hi):
+            if self.w[i] == joined and best < 1.0: best, bi = 1.0, i; break
+        return (bi, best) if best >= 0.72 else (None, best)
+
+# ---------------- linha do tempo ----------------
+def build_timeline(sb, al, total):
+    segs = []; cur = 0; warn = []
+    for n, it in enumerate(sb.ITENS):
+        i0, sc = al.find(it["inicio"], cur, cur + 600)
+        if i0 is None: raise SystemExit(f"início do item {n+1} não encontrado: {it['inicio']} ({sc:.2f})")
+        segs.append(dict(item=n, kind="sticker", wi=i0, start=al.t[i0] - 0.05)); cur = i0 + 1
+        for frase, bg, sec, fn in it["cenas"]:
+            j, sc = al.find(frase, cur, cur + 400)
+            if j is None: raise SystemExit(f"cena não encontrada (item {n+1}): {frase} ({sc:.2f})")
+            segs.append(dict(item=n, kind="cena", bg=bg, sec=sec, fn=fn, wi=j, start=al.t[j] - 0.05)); cur = j + 1
+    fim, _ = al.find("por hoje e so", cur)
+    segs.append(dict(item=len(sb.ITENS) - 1, kind="outro", wi=fim, start=al.t[fim] - 0.05))
+    for a, b in zip(segs, segs[1:]): a["end"] = b["start"]; a["wj"] = b["wi"]
+    segs[-1]["end"] = total; segs[-1]["wj"] = len(al.w)
+    return segs, warn
+
+class SceneWords:
+    """Wd("frase") -> segundos desde o início da cena (busca só dentro da cena)"""
+    def __init__(self, al, seg, log):
+        self.al, self.seg, self.log, self.c = al, seg, log, {}
+    def __call__(self, phrase):
+        if phrase not in self.c:
+            i, sc = self.al.find(phrase, self.seg["wi"], self.seg["wj"])
+            if i is None:
+                self.log.append(f"  gatilho não achado: '{phrase}' (melhor {sc:.2f}) item {self.seg['item']+1}")
+                self.c[phrase] = 0.6
+            else:
+                self.c[phrase] = self.al.t[i] - self.seg["start"] - 0.05
+                if sc < 0.9: self.log.append(f"  gatilho aproximado: '{phrase}' ~ '{' '.join(self.al.w[i:i+3])}' ({sc:.2f}) item {self.seg['item']+1}")
+        return self.c[phrase]
+
+# ---------------- adesivo ----------------
+_stk = {}
+def sticker_layer(sb, n):
+    if n in _stk: return _stk[n]
+    lay = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0)); ld = ImageDraw.Draw(lay, "RGBA")
+    r = sb.ITENS[n]["st"](ld)
+    if isinstance(r, Image.Image):
+        lay.paste(r, (W * S // 2 - r.width // 2, 300 * S - r.height // 2), r)
+    bb = lay.getbbox(); lay = lay.crop((bb[0] - 40 * S, bb[1] - 40 * S, bb[2] + 40 * S, bb[3] + 40 * S))
+    small = lay.resize((lay.width // 4, lay.height // 4), Image.LANCZOS)
+    al = small.split()[3]
+    outline = al.filter(ImageFilter.MaxFilter(7)).resize(lay.size, Image.BILINEAR)
+    ring = al.filter(ImageFilter.MaxFilter(9)).resize(lay.size, Image.BILINEAR)
+    shadow = ring.filter(ImageFilter.GaussianBlur(6))
+    out = Image.new("RGBA", lay.size, (0, 0, 0, 0))
+    out.paste((0, 0, 0, 55), (6 * S, 8 * S), shadow); out.paste((190, 190, 190, 255), (0, 0), ring)
+    out.paste((255, 255, 255, 255), (0, 0), outline); out.alpha_composite(lay)
+    # cabe em 760x330
+    k = min(760 * S / out.width, 330 * S / out.height, 1.0)
+    out = out.resize((int(out.width * k), int(out.height * k)), Image.LANCZOS)
+    _stk[n] = out; return out
+
+# ---------------- HUD / chip / cartão final ----------------
+def hud(fr, n, title, sec, t):
+    d = ImageDraw.Draw(fr, "RGBA")
+    f1 = font("osw", 22); txt = f"{n:02d} / 12"
+    wbox = 62 + f1.getlength(txt) + 10 + f1.getlength(title) + 18
+    d.rounded_rectangle([46, 22, max(300, wbox), 78], 9, fill=(10, 16, 30, 170), outline=(255, 255, 255, 40), width=1)
+    d.text((62, 42), txt, font=f1, fill=GOLD, anchor="lm")
+    d.text((62 + f1.getlength(txt) + 10, 42), title, font=f1, fill=WHITE, anchor="lm")
+    for i in range(12):
+        cx = 66 + i * 18; r = 4 if i == n - 1 else 2.5
+        d.ellipse([cx - r, 64 - r, cx + r, 64 + r], fill=GOLD if i < n else (120, 130, 150))
+    if sec:
+        a = ramp(t, 0.15, 0.4); f = font("mon", 15)
+        text_spaced(d, (W - 60, 52), sec, f, (170, 185, 205, int(200 * a)), 1.5, "r")
+
+_logo = {}
+def logo(sz, full=False):
+    k = (sz, full)
+    if k not in _logo:
+        p = os.path.join(ASSETS, "logo_completo.png" if full else "logo.png")
+        im = Image.open(p).convert("RGBA").resize((sz, sz), Image.LANCZOS)
+        if not full:
+            m = Image.new("L", (sz, sz), 0); ImageDraw.Draw(m).ellipse([0, 0, sz - 1, sz - 1], fill=255); im.putalpha(m)
+        _logo[k] = im
+    return _logo[k]
+
+def thumbs_up(d, x, y, s, col):
+    d.rounded_rectangle([x, y + 9 * s, x + 6 * s, y + 22 * s], int(1.5 * s), fill=col)
+    d.polygon([(x + 8 * s, y + 10 * s), (x + 13 * s, y + 2 * s), (x + 15 * s, y + 1 * s), (x + 16 * s, y + 4 * s), (x + 14 * s, y + 9 * s),
+               (x + 21 * s, y + 9 * s), (x + 22 * s, y + 12 * s), (x + 19 * s, y + 22 * s), (x + 8 * s, y + 22 * s)], fill=col)
+
+def chip(fr, t, t0, dur=None):
+    p = ramp(t, t0, 0.35)
+    if dur is not None: p = min(p, 1 - ramp(t, t0 + dur, 0.35))
+    if p <= 0: return
+    d = ImageDraw.Draw(fr, "RGBA"); Aa = int(255 * p)
+    x, y = 70 - int((1 - p) * 40), 618
+    d.rounded_rectangle([x, y, x + 300, y + 64], 32, fill=(255, 255, 255, int(245 * p)))
+    if p > 0.5: lg = logo(50); fr.paste(lg, (x + 7, y + 7), lg)
+    d.text((x + 68, y + 21), CANAL, font=font("mon8", 16), fill=(20, 20, 20, Aa), anchor="lm")
+    clicked = t > t0 + 1.2; liked = t > t0 + 1.8
+    d.rounded_rectangle([x + 68, y + 35, x + 196, y + 56], 10, fill=(120, 120, 120, Aa) if clicked else (220, 30, 30, Aa))
+    d.text((x + 132, y + 45.5), "INSCRITO" if clicked else "INSCREVER-SE", font=font("mon8", 11), fill=(255, 255, 255, Aa), anchor="mm")
+    lx = x + 206
+    d.rounded_rectangle([lx, y + 33, lx + 80, y + 58], 12, fill=(30, 110, 230, Aa) if liked else (235, 235, 235, Aa))
+    thumbs_up(d, lx + 10, y + 34, 1.0, (255, 255, 255, Aa) if liked else (40, 40, 40, Aa))
+    d.text((lx + 56, y + 45.5), "LIKE", font=font("mon8", 11), fill=(255, 255, 255, Aa) if liked else (40, 40, 40, Aa), anchor="mm")
+
+def end_card(t):
+    fr = Image.new("RGB", (W, H), (250, 250, 248)); d = ImageDraw.Draw(fr, "RGBA")
+    p = ramp(t, 0, 0.5)
+    lg = logo(380, True); fr.paste(lg, (130, 170 - int((1 - p) * 30)), lg)
+    d.text((880, 230), "INSCREVA-SE", font=font("osw", 64), fill=(25, 25, 25, int(255 * p)), anchor="mm")
+    d.text((880, 300), "um vídeo novo explicando o mundo militar", font=font("mon", 18), fill=(90, 90, 90, int(255 * p)), anchor="mm")
+    d.rounded_rectangle([740, 360, 1020, 420], 30, fill=(220, 30, 30, int(255 * ramp(t, 0.4))))
+    d.text((880, 390), "INSCREVER-SE", font=font("mon8", 20), fill=(255, 255, 255, int(255 * ramp(t, 0.4))), anchor="mm")
+    d.rounded_rectangle([790, 440, 970, 490], 25, fill=(30, 110, 230, int(255 * ramp(t, 0.8))))
+    thumbs_up(d, 815, 452, 1.1, (255, 255, 255, int(255 * ramp(t, 0.8))))
+    d.text((905, 465), "LIKE", font=font("mon8", 18), fill=(255, 255, 255, int(255 * ramp(t, 0.8))), anchor="mm")
+    return fr
+
+# ---------------- render de um quadro ----------------
+G = {}
+def frame_at(T):
+    sb, segs, al, log, ITENS = G["sb"], G["segs"], G["al"], G["log"], G["sb"].ITENS
+    if T >= G["narr_end"]:
+        return end_card(T - G["narr_end"])
+    seg = segs[0]
+    for s_ in segs:
+        if s_["start"] <= T: seg = s_
+        else: break
+    t = max(0.0, T - seg["start"]); it = ITENS[seg["item"]]
+    if seg["kind"] in ("sticker",):
+        im = bg_white(); spr = sticker_layer(sb, seg["item"])
+        p = ramp(t, 0, 0.45); sc = 0.75 + 0.25 * p
+        sp = spr.resize((max(1, int(spr.width * sc)), max(1, int(spr.height * sc))), Image.LANCZOS)
+        im.paste(sp, (W * S // 2 - sp.width // 2, 300 * S - sp.height // 2), sp)
+        d = ImageDraw.Draw(im, "RGBA")
+        d.text((W / 2 * S, 560 * S), it["nome"], font=font("comic", 74 * S), fill=(25, 25, 25, int(255 * ramp(t, 0.15, 0.3))), anchor="mm")
+        kind = "white"
+    elif seg["kind"] == "outro":
+        im = bg_navy(); d = ImageDraw.Draw(im, "RGBA"); dust(d, T)
+        bigtext(d, t, 0.2, 640, 300, "POR HOJE É SÓ", 64, GOLD)
+        label(d, 640, 410, "DEIXA O LIKE E SE INSCREVE", ramp(t, 1.0), 22, WHITE)
+        kind = "outro"
+    else:
+        if "wd" not in seg: seg["wd"] = SceneWords(al, seg, log)
+        im = BGS[seg["bg"]](); d = ImageDraw.Draw(im, "RGBA")
+        seg["fn"](im, d, t, seg["wd"])
+        if seg["bg"] in ("navy",): dust(ImageDraw.Draw(im, "RGBA"), T)
+        kind = seg["bg"]
+    dur = max(0.5, seg["end"] - seg["start"])
+    z = 1.0 + 0.03 * min(1.0, t / dur)
+    cw, ch = W * S / z, H * S / z
+    fr = im.resize((W, H), Image.LANCZOS, box=((W * S - cw) / 2, (H * S - ch) / 2, (W * S + cw) / 2, (H * S + ch) / 2))
+    if kind not in ("white", "outro"): hud(fr, seg["item"] + 1, it["titulo"], seg.get("sec", ""), t)
+    for c0, cd in G["chips"]: chip(fr, T, c0, cd)
+    if t < 0.08 and seg["start"] > 0: fr = Image.blend(fr, Image.new("RGB", (W, H), (255, 255, 255)), 0.12 * (1 - t / 0.08))
+    return fr
+
+def init_worker(args):
+    sb = importlib.import_module(args["sb"])
+    words = json.load(open(args["words"]))
+    al = Align(words); segs, _ = build_timeline(sb, al, args["total"])
+    G.update(sb=sb, al=al, segs=segs, log=[], narr_end=args["narr_end"], chips=args["chips"])
+
+def render_chunk(job):
+    f0, f1, path = job
+    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                           "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
+    for fi in range(f0, f1):
+        ff.stdin.write(frame_at(fi / FPS).convert("RGB").tobytes())
+    ff.stdin.close(); ff.wait()
+    return path, G["log"]
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("sb"); ap.add_argument("wav"); ap.add_argument("words"); ap.add_argument("out")
+    ap.add_argument("--preview"); ap.add_argument("--check", action="store_true"); ap.add_argument("--jobs", type=int, default=4)
+    a = ap.parse_args()
+    narr = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a.wav]))
+    total = narr + 4.0
+    sb = importlib.import_module(a.sb); al = Align(json.load(open(a.words)))
+    segs, _ = build_timeline(sb, al, narr)
+    # chips de inscrição: começo do item 2 e do item 7 (6 s), e o encerramento até o fim
+    chips = [(segs[[s["item"] for s in segs].index(1)]["start"] + 3, 6.0), (segs[[s["item"] for s in segs].index(6)]["start"] + 3, 6.0),
+             (segs[-1]["start"] + 0.5, None)]
+    args = dict(sb=a.sb, words=a.words, total=narr, narr_end=narr + 0.3, chips=chips)
+    init_worker(args)
+    # checagem: todos os gatilhos de todas as cenas
+    for s in segs:
+        if s["kind"] == "cena":
+            wd = SceneWords(al, s, G["log"])
+            src = s["fn"].__code__
+            import inspect, ast
+            for node in ast.walk(ast.parse(inspect.getsource(s["fn"]))):
+                if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "Wd" and node.args and isinstance(node.args[0], ast.Constant):
+                    wd(node.args[0].value)
+    for s in segs: print(f"{s['start']:7.2f}  {s['item']+1:02d} {s['kind']:7s} {s.get('sec','')}")
+    print("\n".join(G["log"]) or "todos os gatilhos encontrados")
+    if a.check: return
+    if a.preview:
+        times = []
+        for s in segs:
+            if s["kind"] == "cena": times.append(s["start"] + 0.85 * (s["end"] - s["start"]))
+        times = [segs[0]["start"] + 0.6] + times[:59]
+        tiles = [frame_at(T) for T in times]
+        cols = 6; rows = math.ceil(len(tiles) / cols)
+        sheet = Image.new("RGB", (cols * 426, rows * 240))
+        for k, tl in enumerate(tiles): sheet.paste(tl.resize((426, 240)), ((k % cols) * 426, (k // cols) * 240))
+        sheet.save(a.preview); print("preview", a.preview); return
+    nfr = int(total * FPS); n = a.jobs; step = math.ceil(nfr / n)
+    tmp = a.out + "_parts"; os.makedirs(tmp, exist_ok=True)
+    jobs = [(i * step, min(nfr, (i + 1) * step), f"{tmp}/p{i:02d}.mp4") for i in range(n)]
+    with Pool(n, initializer=init_worker, initargs=(args,)) as pool:
+        for path, lg in pool.imap(render_chunk, jobs): print("ok", path, flush=True)
+    with open(f"{tmp}/list.txt", "w") as f:
+        for _, _, p in jobs: f.write(f"file '{os.path.abspath(p)}'\n")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"{tmp}/list.txt", "-c", "copy", f"{tmp}/video.mp4"], check=True)
+    # áudio: narração + trilha discreta + whoosh nos cortes
+    sr = 44100
+    raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", a.wav, "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"])
+    v = np.frombuffer(raw, np.float32); N = int(total * sr) + sr; mix = np.zeros(N, np.float32); mix[:len(v)] += v
+    tt = np.arange(N) / sr
+    pad = 0.5 * np.sin(2 * np.pi * 55 * tt) + 0.3 * np.sin(2 * np.pi * 82.4 * tt) + 0.2 * np.sin(2 * np.pi * 110 * tt + np.sin(tt * 0.3))
+    pulse = 0.5 + 0.5 * np.sin(2 * np.pi * (96 / 60) * tt) ** 8
+    fade = np.minimum(1, tt / 2.0) * np.clip((total - tt) / 3.0, 0, 1)
+    mix += pad * (0.6 + 0.4 * pulse) * fade * 0.035
+    rng = np.random.default_rng(1)
+    for s in segs[1:]:
+        i0 = int((s["start"] - 0.12) * sr); L = int(0.3 * sr)
+        if i0 < 0 or i0 + L > N: continue
+        nz = np.convolve(rng.standard_normal(L).astype(np.float32), np.ones(30) / 30, mode="same")
+        mix[i0:i0 + L] += nz * np.sin(np.linspace(0, np.pi, L)) ** 2 * (0.22 if s["kind"] == "sticker" else 0.12)
+    mix /= max(1.0, np.abs(mix).max() / 0.95)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", f"{tmp}/audio.wav"], input=mix.tobytes(), check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{tmp}/video.mp4", "-i", f"{tmp}/audio.wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", a.out], check=True)
+    print("ok", a.out)
+
+if __name__ == "__main__":
+    main()
