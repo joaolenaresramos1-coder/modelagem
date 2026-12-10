@@ -20,6 +20,11 @@ def norm(w):
 class Align:
     def __init__(self, words):
         self.t = []; self.w = []
+        # candidatos a corte: início da palavra seguinte a um fim de frase/vírgula
+        self.cuts_strong, self.cuts_soft = [], []
+        for (a0, b0, x0), (a1, b1, x1) in zip(words, words[1:]):
+            if re.search(r"[.!?:;]$", x0.strip()): self.cuts_strong.append(a1 - 0.04)
+            elif x0.strip().endswith(","): self.cuts_soft.append(a1 - 0.04)
         for a, b, x in words:
             for part in re.split(r"[\s\-]+", x):
                 n = norm(part)
@@ -69,6 +74,64 @@ class SceneWords:
                 self.c[phrase] = self.al.t[i] - self.seg["start"] - 0.05
                 if sc < 0.9: self.log.append(f"  gatilho aproximado: '{phrase}' ~ '{' '.join(self.al.w[i:i+3])}' ({sc:.2f}) item {self.seg['item']+1}")
         return self.c[phrase]
+
+# ---------------- planos (shots) e câmera ----------------
+def make_shots(seg, al, mn=1.9, mx=3.6):
+    """divide a cena em planos de ~2-3,5 s nos fins de frase (como o canal: um plano por ideia)"""
+    s0, s1 = seg["start"], seg["end"]
+    cuts = [s0]
+    strong = [c for c in al.cuts_strong if s0 + mn <= c <= s1 - 1.2]
+    soft = [c for c in al.cuts_soft if s0 + mn <= c <= s1 - 1.2]
+    for c in sorted(strong + soft):
+        last = cuts[-1]
+        if c - last < mn: continue
+        if c in soft and c - last < 2.8: continue
+        cuts.append(c)
+    # plano longo demais sem pausa: corta no meio
+    out = [cuts[0]]
+    for c in cuts[1:] + [s1]:
+        while c - out[-1] > mx + 1.0: out.append(out[-1] + (c - out[-1]) / math.ceil((c - out[-1]) / mx))
+        if c < s1: out.append(c)
+    return out
+
+def plan_camera(seg, k, shots, sb):
+    """enquadramento do plano k: abre largo no 1º plano; depois enquadra o que entra nesse plano"""
+    st = shots[k]; en = shots[k + 1] if k + 1 < len(shots) else seg["end"]
+    rel0, rel1 = st - seg["start"], en - seg["start"]
+    rnd = __import__("random").Random(int(st * 1000))
+    if k == 0:
+        return (640, 360, 1.0), (640 + rnd.uniform(-20, 20), 360, 1.07)
+    FOCUS.clear(); NOW[0] = en
+    im = BGS[seg["bg"]](); d = ImageDraw.Draw(im, "RGBA")
+    seg["fn"](im, d, rel1 - 0.02, seg["wd"])
+    new = [f for f in FOCUS if f[0] >= 0 and rel0 - 0.25 <= f[0] <= rel1 - 0.3]
+    objs = [f for f in FOCUS if f[0] < 0]
+    vis = [f for f in FOCUS if f[0] < rel0 - 0.25]
+    detail = (k % 2 == 1) and new          # planos alternados: detalhe no que entrou / geral com tudo
+    group = new if detail else (new + objs + vis)
+    if not group:
+        z = rnd.uniform(1.06, 1.12); dx = rnd.choice((-1, 1)) * 35
+        return (640 - dx, 360, z), (640 + dx, 360, z * 1.03)
+    x0 = min(f[1] - f[3] / 2 for f in group); x1 = max(f[1] + f[3] / 2 for f in group)
+    y0 = min(f[2] - f[4] / 2 for f in group); y1 = max(f[2] + f[4] / 2 for f in group)
+    pad_x, pad_y = (300, 220) if detail else (160, 160)
+    z = min(W / (x1 - x0 + pad_x), H / (y1 - y0 + pad_y))
+    z = max(1.04, min(1.5 if detail else 1.22, z))
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2 + 12
+    if not detail: cx = 640 + (cx - 640) * 0.6; cy = 360 + (cy - 360) * 0.6
+    dx, dy = rnd.choice((-1, 1)) * rnd.uniform(18, 40), rnd.uniform(-10, 10)
+    if rnd.random() < 0.5:   # metade aproxima, metade afasta
+        return (cx + dx, cy + dy, z * 0.94), (cx, cy, z * 1.02)
+    return (cx, cy, z * 1.03), (cx - dx, cy - dy, z * 0.95)
+
+def cam_box(c, z):
+    cx, cy, _ = c
+    cw, ch = W / z, H / z
+    cx = min(max(cx, cw / 2), W - cw / 2); cy = min(max(cy, ch / 2), H - ch / 2)
+    return ((cx - cw / 2) * S, (cy - ch / 2) * S, (cx + cw / 2) * S, (cy + ch / 2) * S)
+
+def smooth(x):
+    x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
 
 # ---------------- adesivo ----------------
 _stk = {}
@@ -164,6 +227,8 @@ def frame_at(T):
         if s_["start"] <= T: seg = s_
         else: break
     t = max(0.0, T - seg["start"]); it = ITENS[seg["item"]]
+    NOW[0] = T; FOCUS.clear()
+    cam = None
     if seg["kind"] in ("sticker",):
         im = bg_white(); spr = sticker_layer(sb, seg["item"])
         p = ramp(t, 0, 0.45); sc = 0.75 + 0.25 * p
@@ -173,20 +238,27 @@ def frame_at(T):
         d.text((W / 2 * S, 560 * S), it["nome"], font=font("comic", 74 * S), fill=(25, 25, 25, int(255 * ramp(t, 0.15, 0.3))), anchor="mm")
         kind = "white"
     elif seg["kind"] == "outro":
-        im = bg_navy(); d = ImageDraw.Draw(im, "RGBA"); dust(d, T)
+        im = bg_navy(); ambient(im, "navy", T); d = ImageDraw.Draw(im, "RGBA")
         bigtext(d, t, 0.2, 640, 300, "POR HOJE É SÓ", 64, GOLD)
         label(d, 640, 410, "DEIXA O LIKE E SE INSCREVE", ramp(t, 1.0), 22, WHITE)
         kind = "outro"
     else:
         if "wd" not in seg: seg["wd"] = SceneWords(al, seg, log)
-        im = BGS[seg["bg"]](); d = ImageDraw.Draw(im, "RGBA")
+        if "shots" not in seg:
+            seg["shots"] = make_shots(seg, al); seg["cams"] = [plan_camera(seg, k, seg["shots"], sb) for k in range(len(seg["shots"]))]
+            NOW[0] = T; FOCUS.clear()
+        k = max(i for i, c in enumerate(seg["shots"]) if c <= T + 1e-6)
+        st = seg["shots"][k]; en = seg["shots"][k + 1] if k + 1 < len(seg["shots"]) else seg["end"]
+        u = smooth((T - st) / max(0.5, en - st)); (a0, a1) = seg["cams"][k]
+        cam = (a0[0] + (a1[0] - a0[0]) * u, a0[1] + (a1[1] - a0[1]) * u, a0[2] + (a1[2] - a0[2]) * u)
+        seg["_cut"] = (k > 0 and T - st < 1 / FPS + 1e-6)
+        im = BGS[seg["bg"]](); ambient(im, seg["bg"], T); d = ImageDraw.Draw(im, "RGBA")
         seg["fn"](im, d, t, seg["wd"])
-        if seg["bg"] in ("navy",): dust(ImageDraw.Draw(im, "RGBA"), T)
         kind = seg["bg"]
     dur = max(0.5, seg["end"] - seg["start"])
-    z = 1.0 + 0.03 * min(1.0, t / dur)
-    cw, ch = W * S / z, H * S / z
-    fr = im.resize((W, H), Image.LANCZOS, box=((W * S - cw) / 2, (H * S - ch) / 2, (W * S + cw) / 2, (H * S + ch) / 2))
+    if cam is None:
+        z = 1.0 + 0.10 * smooth(t / dur); cam = (640, 360, z)
+    fr = im.resize((W, H), Image.LANCZOS, box=cam_box(cam, cam[2]))
     if kind not in ("white", "outro"): hud(fr, seg["item"] + 1, it["titulo"], seg.get("sec", ""), t)
     for c0, cd in G["chips"]: chip(fr, T, c0, cd)
     if t < 0.08 and seg["start"] > 0: fr = Image.blend(fr, Image.new("RGB", (W, H), (255, 255, 255)), 0.12 * (1 - t / 0.08))
@@ -211,6 +283,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("sb"); ap.add_argument("wav"); ap.add_argument("words"); ap.add_argument("out")
     ap.add_argument("--preview"); ap.add_argument("--check", action="store_true"); ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--trecho", type=float, nargs=2, metavar=("INICIO", "FIM"))
     a = ap.parse_args()
     narr = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a.wav]))
     total = narr + 4.0
@@ -233,6 +306,13 @@ def main():
     for s in segs: print(f"{s['start']:7.2f}  {s['item']+1:02d} {s['kind']:7s} {s.get('sec','')}")
     print("\n".join(G["log"]) or "todos os gatilhos encontrados")
     if a.check: return
+    if a.trecho:
+        t0, t1 = a.trecho
+        ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                               "-ss", str(t0), "-t", str(t1 - t0), "-i", a.wav, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast",
+                               "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", a.out], stdin=subprocess.PIPE)
+        for fi in range(int(t0 * FPS), int(t1 * FPS)): ff.stdin.write(frame_at(fi / FPS).convert("RGB").tobytes())
+        ff.stdin.close(); ff.wait(); print("trecho ok", a.out); return
     if a.preview:
         times = []
         for s in segs:

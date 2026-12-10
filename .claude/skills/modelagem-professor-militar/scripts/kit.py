@@ -1,6 +1,6 @@
 """Kit visual do canal (estilo azul-marinho): fundos, textos, chamadas e objetos vetoriais.
 Coordenadas sempre em 1280x720; o desenho é feito em 2x (S) para ficar suave."""
-import os, math, random
+import os, math, random, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -23,6 +23,17 @@ GOLD = (236, 196, 96); WHITE = (235, 238, 242); GREY = (140, 155, 175)
 RED = (205, 45, 45); STEEL = (70, 80, 96); STEEL2 = (95, 106, 124); DARK = (34, 38, 46)
 BRASS = (214, 170, 80); BRASS2 = (170, 125, 50); SKIN = (224, 172, 128)
 OLIVE = (86, 104, 60); OLIVE2 = (66, 82, 46); KHAKI = (150, 130, 90)
+
+NOW = [0.0]        # tempo global do vídeo (para animações contínuas)
+FOCUS = []         # elementos desenhados neste quadro: (t0, x, y, w, h) -> a câmera enquadra o que acabou de entrar
+def focus(t0, x, y, w=200, h=80):
+    FOCUS.append((t0, x, y, w, h))
+def pop(x):
+    """ease com leve passada do ponto (entrada com 'pulo')"""
+    x = max(0.0, min(1.0, x)); c = 1.7
+    return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
+def bob(k=1.0, speed=1.6, seed=0.0):
+    return math.sin(NOW[0] * speed + seed) * k
 
 def ease(x):
     x = max(0.0, min(1.0, x)); return 1 - (1 - x) ** 3
@@ -108,18 +119,36 @@ def text_spaced(d, xy, txt, f, fill, spacing=0.0, anchor="l"):
     for c, w in zip(txt, ws): d.text((x, y), c, font=f, fill=fill, anchor="lm"); x += w + spacing
 def label(d, x, y, txt, a=1.0, size=15, color=WHITE, anchor="c"):
     if a <= 0: return
+    y = y + (1 - a) * 14
     text_spaced(d, (x * S, y * S), txt, font("mon", size * S), A(color, 255 * a), 1.5 * S, anchor)
 def callout(d, t, t0, ax, ay, lx, ly, txt, color=WHITE):
     p = ramp(t, t0, 0.4)
     if p <= 0: return
+    focus(t0, (ax + lx) / 2, (ay + ly) / 2, abs(lx - ax) + 220, abs(ly - ay) + 80)
+    pr = 4 + 3 * (0.5 + 0.5 * math.sin(NOW[0] * 4 + ax))
+    d.ellipse(P((ax - pr - 4, ay - pr - 4), (ax + pr + 4, ay + pr + 4)), outline=A(GOLD, 90 * p), width=S)
     d.ellipse(P((ax - 4, ay - 4), (ax + 4, ay + 4)), fill=A(GOLD, 255 * p))
     d.line(P((ax, ay), (ax + (lx - ax) * p, ay + (ly - ay) * p)), fill=A(GOLD, 230 * p), width=2 * S)
     q = ramp(t, t0 + 0.25, 0.3); left = lx < ax
     label(d, lx + (-8 if left else 8), ly, txt, q, 16, color, "r" if left else "l")
+def count_text(big, k):
+    """'3.540 M' contando de 0 até o valor (k=0..1); anos e faixas não contam"""
+    m = re.search(r"\d[\d.,]*", big)
+    if not m or k >= 1 or re.fullmatch(r"(1[5-9]|20)\d\d", big.strip()) or "–" in big: return big
+    num = m.group(0); val = float(num.replace(".", "").replace(",", "."))
+    dec = len(num.split(",")[1]) if "," in num else 0
+    v = val * k
+    s_ = f"{v:,.{dec}f}".replace(",", "X").replace(".", ",").replace("X", ".") if dec else f"{int(round(v)):,}".replace(",", ".")
+    if "." not in num and dec == 0: s_ = str(int(round(v)))
+    return big[:m.start()] + s_ + big[m.end():]
+
 def numcard(d, t, t0, cx, cy, big, small, w=240, h=112):
-    p = ramp(t, t0, 0.35)
+    p = ramp(t, t0, 0.45)
     if p <= 0: return
-    sc = 0.85 + 0.15 * p; ww, hh = w * sc, h * sc
+    focus(t0, cx, cy, w, h)
+    big = count_text(big, ramp(t, t0, 0.9))
+    cy = cy + bob(2.0, 1.3, cx) + (1 - p) * 24
+    sc = 0.8 + 0.2 * pop(min(1, (t - t0) / 0.45)); ww, hh = w * sc, h * sc
     d.rounded_rectangle(P((cx - ww / 2, cy - hh / 2), (cx + ww / 2, cy + hh / 2)), 10 * S, fill=(16, 24, 42, int(235 * p)),
                         outline=(200, 210, 230, int(90 * p)), width=2 * S)
     fs = 54 if len(big) <= 6 else 42
@@ -134,7 +163,9 @@ def pill(d, t, t0, cx, cy, txt, color=RED):
 def bigtext(d, t, t0, cx, cy, txt, size=56, color=GOLD, box=True):
     p = ramp(t, t0, 0.35)
     if p <= 0: return
+    q = pop(min(1, (t - t0) / 0.4)); size = size * (0.85 + 0.15 * q)
     f = font("osw", size * S); tw = f.getlength(txt) / S
+    focus(t0, cx, cy, tw + 60, size * 1.6)
     if box:
         d.rounded_rectangle(P((cx - tw / 2 - 30, cy - size * 0.75), (cx + tw / 2 + 30, cy + size * 0.75)), 12 * S,
                             fill=(16, 24, 42, int(235 * p)), outline=A(color, 200 * p), width=2 * S)
@@ -143,11 +174,14 @@ def tag(d, t, t0, cx, cy, txt, color=RED, fg=(255, 255, 255), size=17):
     p = ramp(t, t0, 0.3)
     if p <= 0: return
     f = font("mon8", size * S); tw = f.getlength(txt) / S + 34
+    focus(t0, cx, cy, tw, 40)
+    cx = cx - (1 - pop(min(1, (t - t0) / 0.35))) * 40
     d.rounded_rectangle(P((cx - tw / 2, cy - 20), (cx + tw / 2, cy + 20)), 8 * S, fill=A(color, 245 * p))
     d.text((cx * S, cy * S), txt, font=f, fill=A(fg, 255 * p), anchor="mm")
 def xmark(d, t, t0, cx, cy, r=34):
     p = ramp(t, t0, 0.25)
     if p <= 0: return
+    focus(t0, cx, cy, r * 3, r * 3)
     r *= p
     d.line(P((cx - r, cy - r), (cx + r, cy + r)), fill=A(RED, 255), width=8 * S)
     d.line(P((cx - r, cy + r), (cx + r, cy - r)), fill=A(RED, 255), width=8 * S)
@@ -165,6 +199,7 @@ def arrow(d, t, t0, x0, y0, x1, y1, color=GOLD, w=4):
 def paper(im, t, t0, cx, cy, title, lines=6, sub=None, rot=-3, w=500, h=560):
     p = ramp(t, t0, 0.45)
     if p <= 0: return
+    focus(t0, cx, cy, w, h); rot = rot + (1 - p) * 8
     pap = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0)); pd = ImageDraw.Draw(pap)
     pd.rectangle([0, 0, w * S, h * S], fill=(242, 236, 220, 255))
     f = font("serif", 30 * S)
@@ -190,6 +225,7 @@ def Q(x, y, s):
     return lambda px, py: ((x + px * s) * S, (y + py * s) * S)
 
 def rifle(d, x, y, s=1.0, a=255, bayonet=False, col=DARK, wood=(120, 80, 45), mag=True):
+    focus(-1, x + (310 if bayonet else 235) * s, y + 20 * s, (620 if bayonet else 470) * s, 90 * s)
     """fuzil de perfil, cano para a direita; (x,y)=início da coronha, linha do cano"""
     q = Q(x, y, s)
     d.polygon([q(0, 0), q(90, -6), q(95, 22), q(10, 48), q(0, 44)], fill=A(wood, a))            # coronha
@@ -204,8 +240,10 @@ def rifle(d, x, y, s=1.0, a=255, bayonet=False, col=DARK, wood=(120, 80, 45), ma
         d.polygon([q(470, 5), q(600, 7), q(620, 10), q(600, 13), q(470, 13)], fill=A((205, 210, 220), a))
 
 def soldier(d, x, y, s=1.0, a=255, pose="stand", uni=OLIVE, gun=True, helmet=True):
+    focus(-1, x + (-90 * s if pose == "prone" else 20 * s), y - (30 if pose == "prone" else 110) * s, (240 if pose == "prone" else 140) * s, (60 if pose == "prone" else 230) * s)
     """soldado flat, de perfil para a direita; (x,y)=pés (ou barriga, se deitado)"""
-    q = Q(x, y, s); boot = (40, 36, 30)
+    y = y + bob(1.5 * s, 2.2, x * 0.01); boot = (40, 36, 30)
+    q = Q(x, y, s)
     if pose == "prone":
         d.rounded_rectangle([q(-150, -26), q(-40, 0)], int(10 * s * S), fill=A(uni, a))
         d.rounded_rectangle([q(-210, -18), q(-150, -2)], int(7 * s * S), fill=A(OLIVE2, a))
@@ -233,18 +271,21 @@ def bullet(d, x, y, s=1.0, a=255, trail=0.0):
             yy = -8 + i * 4; d.line([q(-30 - 120 * trail, yy), q(-10, yy)], fill=(255, 255, 255, int(70 * a / 255)), width=max(1, int(2 * S)))
     d.polygon([q(0, -8), q(26, -8), q(40, -3), q(44, 0), q(40, 3), q(26, 8), q(0, 8)], fill=A((200, 120, 70), a))
 
-def rings(d, x, y, n, rmax, a=200, color=GOLD, arc=None):
+def rings(d, x, y, n, rmax, a=200, color=GOLD, arc=None, loop=True):
     for i in range(n):
-        r = rmax * (i + 1) / n
-        if arc: d.arc(P((x - r, y - r), (x + r, y + r)), arc[0], arc[1], fill=A(color, a * (1 - i / (n + 1))), width=3 * S)
-        else: d.ellipse(P((x - r, y - r), (x + r, y + r)), outline=A(color, a * (1 - i / (n + 1))), width=3 * S)
+        ph = ((i + (NOW[0] * 1.5 % 1.0)) / n) if loop else (i + 1) / n
+        r = max(2, rmax * ph); a_i = a * (1 - ph) if loop else a * (1 - i / (n + 1))
+        if arc: d.arc(P((x - r, y - r), (x + r, y + r)), arc[0], arc[1], fill=A(color, a_i), width=3 * S)
+        else: d.ellipse(P((x - r, y - r), (x + r, y + r)), outline=A(color, a_i), width=3 * S)
 
 def ear(d, x, y, s=1.0, a=255, color=WHITE):
+    focus(-1, x, y - 10 * s, 80 * s, 100 * s)
     q = Q(x, y, s)
     d.arc([q(-30, -50), q(30, 30)], 180, 90, fill=A(color, a), width=int(5 * s * S))
     d.arc([q(-14, -30), q(14, 4)], 180, 20, fill=A(color, a), width=int(4 * s * S))
 
 def car(d, x, y, s=1.0, a=255, door_open=True, highlight=None):
+    focus(-1, x, y - 80 * s, 540 * s, 200 * s)
     """carro de perfil (frente à direita); (x,y)=chão no meio"""
     q = Q(x, y, s); body = (150, 40, 40)
     d.rounded_rectangle([q(-260, -110), q(260, -30)], int(26 * s * S), fill=A(body, a))
@@ -264,6 +305,7 @@ def car(d, x, y, s=1.0, a=255, door_open=True, highlight=None):
         d.polygon([q(10, -112), q(80, -150), q(80, -40), q(10, -30)], outline=A(GOLD, a), width=int(4 * S))
 
 def helmet(d, x, y, s=1.0, a=255, col=OLIVE):
+    focus(-1, x, y - 60 * s, 250 * s, 130 * s)
     q = Q(x, y, s)
     d.chord([q(-110, -120), q(110, 80)], 180, 360, fill=A(col, a))
     d.rounded_rectangle([q(-122, -24), q(122, -10)], int(6 * s * S), fill=A(OLIVE2, a))
@@ -281,7 +323,10 @@ def fragments(d, x, y, r, a=255, n=28, seed=1, color=(190, 190, 200)):
 def smoke(d, x, y, r, a=150, seed=2, col=(130, 130, 135)):
     rnd = random.Random(seed)
     for i in range(14):
-        ox, oy = rnd.uniform(-r, r) * 0.8, rnd.uniform(-r, r * 0.4) * 0.7; rr = r * rnd.uniform(0.35, 0.6)
+        ph = rnd.uniform(0, 6.28)
+        ox = rnd.uniform(-r, r) * 0.8 + math.sin(NOW[0] * 0.9 + ph) * r * 0.06
+        oy = rnd.uniform(-r, r * 0.4) * 0.7 + math.cos(NOW[0] * 0.7 + ph) * r * 0.05
+        rr = r * rnd.uniform(0.35, 0.6) * (1 + 0.05 * math.sin(NOW[0] * 1.3 + ph))
         c = tuple(min(255, v + rnd.randint(-15, 15)) for v in col)
         d.ellipse(P((x + ox - rr, y + oy - rr), (x + ox + rr, y + oy + rr)), fill=A(c, a))
 
@@ -295,6 +340,7 @@ def glow(d, x, y, r, a=255, col=(255, 190, 90)):
         rr = r * i / 8; d.ellipse(P((x - rr, y - rr), (x + rr, y + rr)), fill=A(col, a * 0.16))
 
 def frag_grenade(d, x, y, s=1.0, a=255, pin=True, lever=True, lever_open=0.0):
+    focus(-1, x, y, 130 * s, 160 * s)
     q = Q(x, y, s)
     d.ellipse([q(-46, -50), q(46, 60)], fill=A((84, 96, 60), a))
     d.ellipse([q(-30, -36), q(-6, -4)], fill=A((120, 134, 90), a * 0.5))
@@ -310,6 +356,7 @@ def frag_grenade(d, x, y, s=1.0, a=255, pin=True, lever=True, lever_open=0.0):
         d.line([q(-24, -66), q(0, -60)], fill=A((200, 200, 210), a), width=int(4 * s * S))
 
 def flashbang(d, x, y, s=1.0, a=255):
+    focus(-1, x, y, 100 * s, 210 * s)
     q = Q(x, y, s)
     d.rounded_rectangle([q(-34, -70), q(34, 70)], int(10 * s * S), fill=A((60, 66, 74), a))
     for i in range(4):
@@ -326,6 +373,7 @@ def starburst(d, x, y, r, a=255, col=(255, 255, 230), n=16):
     d.polygon(P(*pts), fill=A(col, a))
 
 def rpg(d, x, y, s=1.0, a=255, warhead=True, fly=0.0):
+    focus(-1, x + 240 * s, y, 520 * s, 90 * s)
     """lançador (tubo) + granada na boca; fly>0 = granada já voando para a direita"""
     q = Q(x, y, s); tube = (70, 74, 70); wood = (130, 90, 50)
     d.rectangle([q(0, -12), q(330, 12)], fill=A(tube, a))
@@ -339,6 +387,7 @@ def rpg(d, x, y, s=1.0, a=255, warhead=True, fly=0.0):
         d.polygon([q(ox + 40, -24), q(ox + 110, -24), q(ox + 150, -6), q(ox + 160, 0), q(ox + 150, 6), q(ox + 110, 24), q(ox + 40, 24)], fill=A((95, 110, 70), a))
 
 def m60(d, x, y, s=1.0, a=255, belt=True):
+    focus(-1, x + 235 * s, y + 30 * s, 470 * s, 140 * s)
     q = Q(x, y, s)
     d.polygon([q(0, 0), q(80, -8), q(84, 26), q(6, 40)], fill=A(DARK, a))
     d.rectangle([q(80, -14), q(260, 22)], fill=A(DARK, a))
@@ -354,6 +403,7 @@ def m60(d, x, y, s=1.0, a=255, belt=True):
 
 def barrel_heat(d, x, y, w, heat, a=255):
     """cano visto de lado; heat 0..1 vai do aço ao vermelho incandescente"""
+    focus(-1, x + w / 2, y, w, 60)
     c0 = np.array([90, 95, 105.]); c1 = np.array([255, 80, 30.]); c2 = np.array([255, 220, 120.])
     c = c0 + (c1 - c0) * min(1, heat * 1.4) if heat < 0.72 else c1 + (c2 - c1) * (heat - 0.72) / 0.28
     if heat > 0.4:
@@ -369,6 +419,7 @@ def thermometer(d, x, y, level, a=255):
     d.rounded_rectangle(P((x - 6, y - hh), (x + 6, y + 4)), 6 * S, fill=A(RED, a))
 
 def stopwatch(d, x, y, r, frac, a=255, color=GOLD):
+    focus(-1, x, y, 2 * r + 20, 2 * r + 40)
     d.ellipse(P((x - r, y - r), (x + r, y + r)), outline=A(WHITE, a), width=4 * S)
     d.rectangle(P((x - 8, y - r - 16), (x + 8, y - r - 4)), fill=A(WHITE, a))
     d.pieslice(P((x - r + 8, y - r + 8), (x + r - 8, y + r - 8)), -90, -90 + 360 * frac, fill=A(color, a * 0.8))
@@ -388,6 +439,7 @@ def fridge(d, x, y, s=1.0, a=255, ang=0):
     return lay.rotate(ang, expand=True, resample=Image.BICUBIC) if ang else lay
 
 def mushroom(d, x, y, s=1.0, a=255, grow=1.0):
+    focus(-1, x, y - 200 * s, 260 * s, 420 * s)
     q = Q(x, y, s); g = grow
     d.polygon([q(-30, 0), q(-18, -260 * g), q(18, -260 * g), q(30, 0)], fill=A((180, 120, 90), a))
     smoke(d, x, y - 280 * g * s, 120 * s * g, a, seed=21, col=(230, 150, 90))
@@ -395,6 +447,7 @@ def mushroom(d, x, y, s=1.0, a=255, grow=1.0):
     smoke(d, x, y, 90 * s * g, a, seed=23, col=(150, 110, 90))
 
 def building(d, x, y, s=1.0, a=255, person=True):
+    focus(-1, x, y - 160 * s, 330 * s, 400 * s)
     q = Q(x, y, s); c = (130, 134, 140)
     d.rectangle([q(-160, -360), q(160, 0)], fill=A(c, a))
     for r in range(6):
@@ -406,6 +459,7 @@ def building(d, x, y, s=1.0, a=255, person=True):
         d.ellipse([q(-6, -162), q(6, -150)], fill=A((40, 40, 40), a)); d.rectangle([q(-5, -150), q(5, -132)], fill=A((40, 40, 40), a))
 
 def scope_view(d, x, y, r, a=255):
+    focus(-1, x, y, 2 * r, 2 * r)
     d.ellipse(P((x - r, y - r), (x + r, y + r)), fill=A((20, 26, 30), a), outline=A(WHITE, a), width=3 * S)
     d.line(P((x - r, y), (x + r, y)), fill=A(WHITE, a * 0.8), width=2 * S); d.line(P((x, y - r), (x, y + r)), fill=A(WHITE, a * 0.8), width=2 * S)
     for i in range(1, 5): d.line(P((x - 8, y + i * r / 5), (x + 8, y + i * r / 5)), fill=A(WHITE, a * 0.7), width=2 * S)
@@ -426,3 +480,27 @@ def trench(d, a=255):
         x = 40 + i * 92
         d.line(P((x, 545), (x, 490)), fill=A((50, 44, 40), a), width=4 * S)
         d.arc(P((x - 46, 480), (x + 46, 520)), 180, 360, fill=A((120, 120, 120), a), width=2 * S)
+
+
+def ambient(im, bg, T):
+    """movimento contínuo de fundo: feixe de luz que varre, brilho que pulsa, cintilação de projetor"""
+    d = ImageDraw.Draw(im, "RGBA")
+    if bg == "navy":
+        x = (T * 60) % (W + 800) - 400
+        d.polygon(P((x, 0), (x + 160, 0), (x - 140, H), (x - 300, H)), fill=(120, 160, 220, 7))
+        dust(d, T)
+    elif bg == "cinema":
+        fl = 10 + 8 * (0.5 + 0.5 * math.sin(T * 23)) + 5 * math.sin(T * 7.3)
+        d.polygon(P((900, 0), (980, 0), (760 + 30 * math.sin(T * 0.4), 560), (560 + 30 * math.sin(T * 0.4), 560)), fill=(255, 245, 220, int(fl)))
+        d.rectangle(P((170, 110), (1110, 560)), fill=(255, 255, 255, int(4 + 4 * math.sin(T * 17))))
+        dust(d, T, 35)
+    elif bg == "dusk":
+        g = 0.5 + 0.5 * math.sin(T * 0.8)
+        for i in range(5, 0, -1):
+            r = 60 + i * 22 + 10 * g; d.ellipse(P((900 - r, 430 - r), (900 + r, 430 + r)), fill=(255, 210, 140, 8))
+        for k in range(3):   # pássaros/fumaça distante passando
+            bx = (T * (18 + k * 7) + k * 400) % (W + 200) - 100; by = 200 + k * 40 + 6 * math.sin(T * 2 + k)
+            d.line(P((bx - 8, by - 4), (bx, by), (bx + 8, by - 4)), fill=(40, 30, 50, 160), width=2 * S)
+    elif bg == "mural":
+        x = (T * 40) % (W + 600) - 300
+        d.ellipse(P((x - 300, 100), (x + 300, 620)), fill=(255, 240, 200, 6))

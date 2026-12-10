@@ -127,3 +127,30 @@ Ordem quase fixa, observada em todos os itens:
 - [ ] Adesivo branco entre itens.
 - [ ] Cenários reaproveitáveis (estande, campo, cinema, mural, museu).
 - [ ] Trilha discreta (drone/pulso grave), whoosh leve nos cortes.
+
+## 9. Movimento quadro a quadro (análise refeita a 6 quadros/s)
+
+Medição numérica (diferença entre quadros consecutivos a 12 quadros/s, trechos de 60 s):
+
+| Vídeo | Cortes/min | Quadros parados | Área em movimento |
+|---|---|---|---|
+| Mitos (referência) | 18–24 | ~40 % | ~4,8 % |
+| Miras (referência) | 10–24 | 38–69 % | 3–5 % |
+| Calibres (quadro branco) | 0–2 | ~90 % | 0,5 % |
+| Nossa 1ª versão | 2–5 | 93–97 % ❌ | ~1 % |
+| Nossa 2ª versão (câmera + planos) | — | ~32 % ✅ | ~3,3 % |
+
+O que faz os vídeos azul-marinho parecerem vivos:
+1. **Um plano novo a cada 2–3 s.** Cada frase/ideia ganha o seu plano: muda o enquadramento ou o cenário. Uma "cena" nunca fica 10 s igual.
+2. **Câmera sempre andando:** panorâmica lateral lenta (cidade, estande), aproximação forte (cinema: de longe até a tela), leve deriva nos diagramas. Bem mais que um zoom de 3 %.
+3. **Animações em loop:** ondas de som pulsando para fora, cone supersônico avançando, contagem de filme antiga girando, ponteiro de medidor girando até o valor, lâmpada/projetor piscando, feixe de luz, poeira.
+4. **Objetos que agem:** supressor desliza para fora do cano, tampa da caixa abre e cartuchos rolam, projétil corre pelo eixo de velocidade, pilha desce, gráfico cresce.
+5. **Entrada dos elementos:** cartões sobem com leve "pulo", números **contam** até o valor, rótulos sobem com fade; às vezes saem com fade antes do corte.
+6. **Cortes secos** entre planos (sem transições chamativas); fade pelo escuro só ao entrar no cinema.
+
+Como o motor reproduz isso (`render_longo.py` + `kit.py`):
+- `make_shots`: corta cada cena em planos de 1,9–3,6 s nos fins de frase da narração.
+- `plan_camera`: plano 1 = geral; depois alterna **detalhe** (enquadra o elemento que entra naquele plano, zoom até 1,5×) e **geral** (todos os objetos, zoom até 1,22×), sempre com aproximação/afastamento + panorâmica durante o plano.
+- `ambient`: feixe de luz varrendo (azul), cintilação do projetor e feixe oscilando (cinema), sol pulsando e pássaros (entardecer).
+- `numcard` conta até o valor e entra com pulo; `tag` desliza; `label` sobe; soldados respiram; anéis de som e fumaça se movem sem parar.
+- Regra para storyboards novos: **cena com no máximo ~8 s e 3–5 elementos**; se a frase muda de assunto, é cena nova.
