@@ -141,7 +141,7 @@ def chip(fr, t, t0, dur=None):
     d.text((lx + 56, y + 45.5), "LIKE", font=font("mon8", 11), fill=(255, 255, 255, Aa) if liked else (40, 40, 40, Aa), anchor="mm")
 
 def end_card(t):
-    fr = Image.new("RGB", (W, H), (250, 250, 248)); d = ImageDraw.Draw(fr, "RGBA")
+    fr = Image.new("RGB", (W, H), (255, 255, 255)); d = ImageDraw.Draw(fr, "RGBA")
     p = ramp(t, 0, 0.5)
     lg = logo(380, True); fr.paste(lg, (130, 170 - int((1 - p) * 30)), lg)
     d.text((880, 230), "INSCREVA-SE", font=font("osw", 64), fill=(25, 25, 25, int(255 * p)), anchor="mm")
