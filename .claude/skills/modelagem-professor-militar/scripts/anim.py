@@ -66,12 +66,13 @@ def pose_fall(k):
     return dict(BASE, tronco=_lerp(0, 75, _sm(k)), coxaF=_lerp(0, 30, k), coxaT=_lerp(0, -10, k), bracoF=_lerp(8, -60, k), bracoT=_lerp(-6, -80, k), alt=_lerp(0, -60, _sm(k)))
 
 def blend(p1, p2, k):
-    return {key: _lerp(p1[key], p2[key], k) for key in p1}
+    return {key: _lerp(p1.get(key, 0.0), p2.get(key, 0.0), k) for key in set(p1) | set(p2)}
 
 class Ator:
     def __init__(self, x, y, s=1.0, farda=OLIVE, capacete=True, arma="fuzil", vira=1, pele=SKIN, a=255):
         self.x0, self.y, self.s, self.farda, self.capacete, self.arma, self.vira, self.pele, self.a = x, y, s, farda, capacete, arma, vira, pele, a
         self.acoes = []          # (t0, tipo, params)
+        self.muzzle = (x + vira * 110 * s, y - 160 * s)   # atualizado ao desenhar a arma
         self.efeitos = []        # projéteis/granadas soltos no mundo
     def acao(self, t0, tipo, **kw):
         self.acoes.append((t0, tipo, kw)); self.acoes.sort(key=lambda a: a[0]); return self
@@ -191,17 +192,23 @@ class Ator:
                     smoke(d, bx - sg * L(20 + 120 * age), y + L(yy), L(16 + 50 * age), int(170 * (1 - age / 1.2)), seed=int(tj * 100) % 50, col=(200, 200, 205))
                 if 0 <= age < 0.12: glow(d, bx - sg * L(14), y + L(yy), L(40), 220)
             return
-        d.polygon(pts((0, -4), (30, -6), (34, 8), (2, 16)), fill=A((110, 75, 45), self.a))
-        d.polygon(pts((30, -8), (90, -8), (90, 6), (30, 6)), fill=A(DARK, self.a))
-        d.polygon(pts((90, -3), (150, -3), (150, 2), (90, 2)), fill=A(DARK, self.a))
-        d.polygon(pts((55, 6), (66, 6), (70, 26), (60, 27)), fill=A(DARK, self.a))
-        mx, my = bx + sg * L(152), y
+        import fuzis
+        if self.arma in fuzis.MODELOS:     # fuzil de um modelo específico (fuzis.py)
+            (mx, my), (ex, ey) = fuzis.fuzil_mao(d, x, y, sg, s, self.arma, self.a)
+            ex -= sg * L(10)
+        else:
+            d.polygon(pts((0, -4), (30, -6), (34, 8), (2, 16)), fill=A((110, 75, 45), self.a))
+            d.polygon(pts((30, -8), (90, -8), (90, 6), (30, 6)), fill=A(DARK, self.a))
+            d.polygon(pts((90, -3), (150, -3), (150, 2), (90, 2)), fill=A(DARK, self.a))
+            d.polygon(pts((55, 6), (66, 6), (70, 26), (60, 27)), fill=A(DARK, self.a))
+            mx, my = bx + sg * L(152), y
+            ex, ey = bx + sg * L(70), y - L(10)
         for tj in tiros:
             age = t - tj
             if 0 <= age < 0.07:
                 starburst(d, mx + sg * L(10), my, L(22), 240, (255, 220, 130), 8); glow(d, mx, my, L(40), 200)
             if 0 <= age < 0.9:   # cápsula ejetada em parábola
-                cx = bx + sg * L(70) - sg * L(60) * age; cy = y - L(10) - L(150) * age + L(420) * age * age
+                cx = ex - sg * L(60) * age; cy = ey - L(150) * age + L(420) * age * age
                 d.rectangle(P((cx - L(3), cy - L(1.5)), (cx + L(3), cy + L(1.5))), fill=A(BRASS, 255))
             if 0 <= age < 0.6:   # fumaça na boca do cano
                 smoke(d, mx + sg * L(20 + 40 * age), my - L(10 + 30 * age), L(10 + 25 * age), int(120 * (1 - age / 0.6)), seed=int(tj * 100) % 50)

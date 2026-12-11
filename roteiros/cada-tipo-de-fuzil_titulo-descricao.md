@@ -7,27 +7,25 @@ Cada Tipo de Fuzil Explicado em 11 Minutos
 - FAL, AK-47, M4, Barrett: Cada Tipo de Fuzil Explicado
 - 12 Tipos de Fuzil Que Todo Mundo Confunde
 
-*(O número de minutos do título é ajustado pela duração real do áudio.)*
-
 ---
 
 # Descrição
 
 Qual a diferença entre fuzil de batalha e fuzil de assalto? Por que a carabina nasceu a cavalo? E de onde vem a palavra "fuzil"? Neste vídeo, o Explicação Militar explica os 12 tipos de fuzil, do mosquete de pederneira ao fuzil de nova geração, com história, números e o que o Brasil usou: Mauser 1908, FAL da IMBEL e o IA2.
 
-⏱️ Capítulos (tempos ajustados depois da narração final)
+⏱️ Capítulos
 0:00 Mosquete
-Fuzil raiado
-Fuzil de ferrolho
-Fuzil semiautomático
-Fuzil de batalha
-Fuzil de assalto
-Carabina
-Bullpup
-Fuzil de precisão
-Atirador designado
-Fuzil antimaterial
-Fuzil de nova geração
+1:01 Fuzil raiado
+2:07 Fuzil de ferrolho
+3:07 Fuzil semiautomático
+4:04 Fuzil de batalha
+5:00 Fuzil de assalto
+6:10 Carabina
+7:02 Bullpup
+7:51 Fuzil de precisão
+8:49 Atirador designado
+9:36 Fuzil antimaterial
+10:33 Fuzil de nova geração
 
 💬 Qual você levaria para o combate: o FAL ou o AK-47? Deixa nos comentários!
 
