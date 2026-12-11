@@ -149,6 +149,11 @@ def bg_noite():
         _bg["noite"] = im
     return _bg["noite"].copy()
 
+def bg_espaco():
+    """céu escuro de grande altitude / espaço (estrelas no ambient)"""
+    if "espaco" not in _bg: _bg["espaco"] = _grad((4, 6, 14), (16, 26, 50))
+    return _bg["espaco"].copy()
+
 random.seed(11)
 NUVENS = [(random.random() * 1.6, random.uniform(90, 520), random.uniform(40, 110), random.uniform(0.5, 1.4)) for _ in range(9)]
 def nuvens(d, T, vel=1.0, ymax=520, alpha=1.0):
@@ -162,7 +167,7 @@ def nuvens(d, T, vel=1.0, ymax=520, alpha=1.0):
             d.ellipse(P((x + dx - rr * 1.5, y + dy - rr * 0.6), (x + dx + rr * 1.5, y + dy + rr * 0.6)), fill=(235, 242, 250, al))
 
 BGS = {"navy": bg_navy, "dusk": bg_dusk, "cinema": bg_cinema, "mural": bg_mural, "white": bg_white,
-       "ceu": bg_ceu, "ceu_rapido": bg_ceu, "mar": bg_mar, "pista": bg_pista, "campo": bg_campo, "noite": bg_noite}
+       "ceu": bg_ceu, "ceu_rapido": bg_ceu, "mar": bg_mar, "pista": bg_pista, "campo": bg_campo, "noite": bg_noite, "espaco": bg_espaco}
 
 random.seed(7)
 DUST = [(random.random() * W, random.random() * H, random.uniform(0.6, 1.8), random.uniform(4, 14)) for _ in range(70)]
@@ -389,7 +394,7 @@ def smoke(d, x, y, r, a=150, seed=2, col=(130, 130, 135)):
         ox = rnd.uniform(-r, r) * 0.8 + math.sin(NOW[0] * 0.9 + ph) * r * 0.06
         oy = rnd.uniform(-r, r * 0.4) * 0.7 + math.cos(NOW[0] * 0.7 + ph) * r * 0.05
         rr = r * rnd.uniform(0.35, 0.6) * (1 + 0.05 * math.sin(NOW[0] * 1.3 + ph))
-        c = tuple(min(255, v + rnd.randint(-15, 15)) for v in col)
+        dv = rnd.randint(-15, 15); c = tuple(max(0, min(255, v + dv)) for v in col)   # mesma variação nos 3 canais: fumaça cinza, sem manchas coloridas
         d.ellipse(P((x + ox - rr, y + oy - rr), (x + ox + rr, y + oy + rr)), fill=A(c, a))
 
 def fireball(d, x, y, r, a=255):
@@ -572,7 +577,7 @@ def ambient(im, bg, T):
             d.line(P((x, y), (x + 40, y)), fill=(200, 225, 245, 40), width=2 * S)
     elif bg in ("pista", "campo"):
         nuvens(d, T, 0.5, 420, 0.8)
-    elif bg == "noite":
+    elif bg in ("noite", "espaco"):
         for i in range(60):
             x = (i * 211) % W; y = (i * 97) % 520; tw = 0.5 + 0.5 * math.sin(T * 2 + i)
             d.ellipse(P((x - 1.2, y - 1.2), (x + 1.2, y + 1.2)), fill=(230, 235, 255, int(60 + 100 * tw)))

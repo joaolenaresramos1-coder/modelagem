@@ -13,19 +13,19 @@ Cada Tipo de Míssil Explicado em 12 Minutos
 
 Qual a diferença entre foguete e míssil? Como o Domo de Ferro decide qual foguete derrubar? Por que o hipersônico é tão difícil de parar? Neste vídeo, o Explicação Militar explica os 12 tipos de míssil, do foguete não guiado ao interceptador que acerta uma bala com outra, com história, números e o que o Brasil tem: Astros, MSS-1.2, A-Darter, Meteor do Gripen, MANSUP e AV-TM 300.
 
-⏱️ Capítulos (tempos ajustados depois da narração final)
+⏱️ Capítulos
 0:00 Foguete não guiado
-Míssil antitanque
-Antiaéreo portátil
-Ar-ar de curto alcance
-Ar-ar de longo alcance
-Míssil antinavio
-Míssil de cruzeiro
-Míssil antirradar
-Antiaéreo de longo alcance
-Míssil balístico
-Míssil hipersônico
-Míssil interceptador
+1:09 Míssil antitanque
+2:12 Antiaéreo portátil
+3:12 Ar-ar de curto alcance
+4:11 Ar-ar de longo alcance
+5:17 Míssil antinavio
+6:20 Míssil de cruzeiro
+7:24 Míssil antirradar
+8:16 Antiaéreo de longo alcance
+9:19 Míssil balístico
+10:14 Míssil hipersônico
+11:07 Míssil interceptador
 
 💬 Qual é mais difícil de acertar: um caça manobrando ou um míssil hipersônico? Deixa nos comentários!
 

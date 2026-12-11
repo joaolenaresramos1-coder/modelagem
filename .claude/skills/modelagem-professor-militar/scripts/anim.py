@@ -179,6 +179,18 @@ class Ator:
         s = self.s; L = lambda v: v * s
         bx = x - sg * L(60)
         pts = lambda *pp: P(*[(bx + sg * px * s, y + py * s) for px, py in pp])
+        if self.arma == "tubo":      # lançador no ombro (antitanque / antiaéreo portátil)
+            yy = -14
+            d.polygon(pts((-10, yy - 9), (150, yy - 9), (150, yy + 9), (-10, yy + 9)), fill=A((76, 90, 56), self.a))
+            d.polygon(pts((40, yy - 17), (62, yy - 17), (62, yy - 9), (40, yy - 9)), fill=A(DARK, self.a))
+            d.polygon(pts((60, yy + 9), (68, yy + 9), (68, yy + 24), (60, yy + 24)), fill=A(DARK, self.a))
+            self.muzzle = (bx + sg * L(150), y + L(yy))
+            for tj in tiros:
+                age = t - tj
+                if 0 <= age < 1.2:   # jato de trás do tubo
+                    smoke(d, bx - sg * L(20 + 120 * age), y + L(yy), L(16 + 50 * age), int(170 * (1 - age / 1.2)), seed=int(tj * 100) % 50, col=(200, 200, 205))
+                if 0 <= age < 0.12: glow(d, bx - sg * L(14), y + L(yy), L(40), 220)
+            return
         d.polygon(pts((0, -4), (30, -6), (34, 8), (2, 16)), fill=A((110, 75, 45), self.a))
         d.polygon(pts((30, -8), (90, -8), (90, 6), (30, 6)), fill=A(DARK, self.a))
         d.polygon(pts((90, -3), (150, -3), (150, 2), (90, 2)), fill=A(DARK, self.a))
