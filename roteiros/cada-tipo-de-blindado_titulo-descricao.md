@@ -1,13 +1,11 @@
 # Título
 
-Cada Tipo de Blindado Explicado em 10 Minutos
+Cada Tipo de Blindado Explicado em 11 Minutos
 
 **Alternativas para teste A/B:**
 - Nem Todo Blindado É Tanque: Cada Tipo Explicado
 - Do Renault FT ao Guarani: Cada Tipo de Blindado Explicado
 - 12 Tipos de Blindado Que Todo Mundo Chama de Tanque
-
-*(O número de minutos do título é ajustado pela duração real do áudio.)*
 
 ---
 
@@ -15,19 +13,19 @@ Cada Tipo de Blindado Explicado em 10 Minutos
 
 Todo blindado é tanque? Não! Neste vídeo, o Explicação Militar explica os 12 tipos de blindado, do Renault FT de 1917 aos blindados de engenharia: por que o nome "tanque" era um disfarce, por que o Tiger trocava de esteira para andar de trem, como o casco em V do MRAP salva a tripulação e o que o Brasil tem: Leopard, Cascavel, Guarani, Centauro II, M113, Gepard e M109.
 
-⏱️ Capítulos (tempos ajustados depois da narração final)
+⏱️ Capítulos
 0:00 Tanque leve
-Tanque pesado
-Carro de combate principal
-Caça-tanques
-Carro de reconhecimento
-Transporte blindado de tropas
-Veículo de combate de infantaria
-Blindado sobre rodas
-Antiaéreo autopropulsado
-Artilharia autopropulsada
-MRAP
-Blindados de engenharia
+1:02 Tanque pesado
+1:55 Carro de combate principal
+2:55 Caça-tanques
+3:46 Carro de reconhecimento
+5:29 Transporte blindado de tropas
+6:17 Veículo de combate de infantaria
+7:04 Blindado sobre rodas
+7:54 Antiaéreo autopropulsado
+8:41 Artilharia autopropulsada
+9:39 MRAP
+10:35 Blindados de engenharia
 
 💬 Qual blindado brasileiro você quer ver num vídeo só dele: o Cascavel, o Guarani ou o Leopard? Deixa nos comentários!
 
