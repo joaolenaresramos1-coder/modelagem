@@ -19,10 +19,12 @@ class _Pen:
         lu, lv = (px - self.ox) * self.k, -py * self.k
         ru, rv = lu * self.c - lv * self.s, lu * self.s + lv * self.c
         return (self.x + self.vira * ru, self.y - rv)
-    def poly(self, col, *pts): self.d.polygon(P(*[self.T(*p) for p in pts]), fill=A(col, self.a))
-    def rect(self, col, x0, y0, x1, y1): self.poly(col, (x0, y0), (x1, y0), (x1, y1), (x0, y1))
-    def circ(self, col, cx, cy, r, n=14):
-        self.poly(col, *[(cx + r * math.cos(i * 2 * math.pi / n), cy + r * math.sin(i * 2 * math.pi / n)) for i in range(n)])
+    def poly(self, col, *pts, ink=True):
+        dp = P(*[self.T(*p) for p in pts]); self.d.polygon(dp, fill=A(col, self.a))
+        if ink: relevo(self.d, dp, col, self.a, min(1.2, max(0.45, self.k)))
+    def rect(self, col, x0, y0, x1, y1, ink=True): self.poly(col, (x0, y0), (x1, y0), (x1, y1), (x0, y1), ink=ink)
+    def circ(self, col, cx, cy, r, n=14, ink=True):
+        self.poly(col, *[(cx + r * math.cos(i * 2 * math.pi / n), cy + r * math.sin(i * 2 * math.pi / n)) for i in range(n)], ink=ink)
     def line(self, col, w, *pts): self.d.line(P(*[self.T(*p) for p in pts]), fill=A(col, self.a), width=max(1, int(w * self.k * S)))
 
 # ---------------- peças reaproveitadas ----------------

@@ -27,22 +27,41 @@ def _esteira(p, xr, xf, r, n, fase, cor=ESC, ergue=0.0, intercala=False):
     for i in range(9):
         a = math.pi / 2 + i * math.pi / 8; pts.append((xr + r + (r + 3) * math.cos(a), -r - 3 - (r + 3) * math.sin(a)))
     p.poly(cor, *pts)
-    # elos correndo
-    for i in range(int((xf - xr) / 14) + 1):
-        u = ((i * 14 - fase * 60) % (xf - xr)); p.rect(_shade(cor, 1.5), xr + r + u * (xf - xr - 2 * r) / (xf - xr) - 1, -4, xr + r + u * (xf - xr - 2 * r) / (xf - xr) + 2, 0)
+    # elos correndo: embaixo andam para trás, em cima para a frente
+    L = xf - xr - 2 * r; passo = 9
+    for i in range(int(L / passo) + 1):
+        u = (i * passo - fase * 60) % L; xb = xr + r + u
+        p.rect(_shade(cor, 1.7), xb - 1.5, -5, xb + 2, 0, ink=False)
+        xt = xr + r + (i * passo + fase * 60) % L; yt = top + (-ergue * (xt - xr - r) / L if ergue else 0)
+        p.rect(_shade(cor, 1.6), xt - 1.5, yt, xt + 2, yt + 4, ink=False)
+    p.line(_shade(cor, 1.35), 1, (xr + r, -6), (xf - r, -6))
     rw = (xf - xr - 2 * r) / max(1, n - 1)
     for i in range(n):
         cx = xr + r + i * rw; cy = -r - 2 + (4 if intercala and i % 2 else 0)
-        p.circ(RODA, cx, cy, r * (1.05 if intercala else 0.86), 16); p.circ(_shade(RODA, 0.75), cx, cy, r * 0.35, 10)
-        a = fase * 4 + i; p.line(_shade(RODA, 0.6), 2, (cx - r * 0.6 * math.cos(a), cy - r * 0.6 * math.sin(a)), (cx + r * 0.6 * math.cos(a), cy + r * 0.6 * math.sin(a)))
-    p.circ(_shade(RODA, 0.8), xf - r, -r - 3 - ergue, r * 0.7, 12); p.circ(_shade(RODA, 0.8), xr + r, -r - 3, r * 0.6, 12)
+        rr = r * (1.05 if intercala else 0.86)
+        p.circ(RODA, cx, cy, rr, 18); p.circ(_shade(RODA, 1.25), cx, cy, rr * 0.78, 16, ink=False)
+        p.circ(_shade(RODA, 0.8), cx, cy, rr * 0.62, 14, ink=False); p.circ(_shade(RODA, 1.1), cx, cy, rr * 0.28, 10)
+        a = fase * 4 + i
+        for k in range(5):
+            b = a + k * 1.2566; p.circ(_shade(RODA, 0.55), cx + rr * 0.45 * math.cos(b), cy + rr * 0.45 * math.sin(b), max(0.8, rr * 0.06), 6, ink=False)
+    for cx, rr in ((xf - r, r * 0.72), (xr + r, r * 0.62)):              # roda motriz (dentada) e tensora
+        cy = -r - 3 - (ergue if cx > 0 else 0)
+        dentes = [(cx + rr * (1.15 if k % 2 else 0.95) * math.cos(k * math.pi / 8 + fase * 4), cy + rr * (1.15 if k % 2 else 0.95) * math.sin(k * math.pi / 8 + fase * 4)) for k in range(16)]
+        p.poly(_shade(RODA, 0.85), *dentes); p.circ(_shade(RODA, 1.2), cx, cy, rr * 0.4, 10)
+    if n >= 5 and not intercala:                                          # roletes de retorno
+        for k in range(1, 4): p.circ(_shade(RODA, 0.9), xr + r + k * L / 4, top + 4, 3.5, 8, ink=False)
 
 def _rodas(p, xs, r, fase, susp=0.0):
     for i, cx in enumerate(xs):
         cy = -r
-        p.circ(BORR, cx, cy, r, 20); p.circ((96, 98, 100), cx, cy, r * 0.55, 14); p.circ(_shade(RODA, 0.6), cx, cy, r * 0.2, 8)
-        for k in range(3):
-            a = fase * 5 + k * 2.09; p.line(_shade(RODA, 0.5), 2, (cx, cy), (cx + r * 0.5 * math.cos(a), cy + r * 0.5 * math.sin(a)))
+        p.circ(BORR, cx, cy, r, 24)
+        for k in range(14):                                                # banda de rodagem
+            a = fase * 5 + k * 2 * math.pi / 14
+            p.line(_shade(BORR, 1.9), 1.4, (cx + r * 0.84 * math.cos(a), cy + r * 0.84 * math.sin(a)), (cx + r * 0.98 * math.cos(a), cy + r * 0.98 * math.sin(a)))
+        p.circ((104, 106, 98), cx, cy, r * 0.56, 16); p.circ((84, 86, 80), cx, cy, r * 0.44, 14, ink=False)
+        p.circ((120, 122, 114), cx, cy, r * 0.2, 10)
+        for k in range(6):
+            a = fase * 5 + k * 1.0472; p.circ((50, 52, 48), cx + r * 0.33 * math.cos(a), cy + r * 0.33 * math.sin(a), max(0.8, r * 0.05), 6, ink=False)
 
 def _cano(p, gx, gy, comp, cal, elev, cor, recuo=0.0, freio=False, luva=0):
     c, s_ = math.cos(math.radians(elev)), math.sin(math.radians(elev))
@@ -284,13 +303,164 @@ MODELOS = {"ft": _ft, "mark1": _mark1, "tiger": _tiger,
            "guarani": _guarani, "stryker": _stryker, "gepard": _gepard, "shilka": _shilka,
            "m109": _m109, "pzh2000": lambda p, o: _m109(p, o, True), "mrap": _mrap, "biber": _biber, "berge": _berge}
 
+
+# ---------------- acabamento: peças pequenas de cada modelo ----------------
+def _rebites(p, c, x0, x1, y, n):
+    for i in range(n): p.circ(_shade(c, 0.62), x0 + (x1 - x0) * i / max(1, n - 1), y, 1.3, 6, ink=False)
+def _costura(p, c, *pts): p.line(_shade(c, 0.55), 1.1, *pts)
+def _escotilha(p, c, x, y, w=22):
+    p.poly(_shade(c, 0.92), (x - w / 2, y), (x - w / 2 + 3, y - 5), (x + w / 2 - 3, y - 5), (x + w / 2, y))
+    p.rect(_shade(c, 0.6), x - 2, y - 7, x + 2, y - 5, ink=False)
+def _periscopio(p, x, y):
+    p.rect(ESC, x - 4, y - 6, x + 4, y); p.rect(VIDRO, x - 3, y - 5, x + 3, y - 3, ink=False)
+def _farol(p, x, y, r=3.5):
+    p.circ(ESC, x, y, r + 1.6, 10); p.circ((250, 238, 190), x, y, r, 10, ink=False); p.circ((255, 255, 240), x + r * 0.3, y - r * 0.3, r * 0.35, 6, ink=False)
+def _caixa(p, c, x0, y0, x1, y1):
+    p.rect(_shade(c, 0.84), x0, y0, x1, y1); _costura(p, c, ((x0 + x1) / 2, y0 + 1), ((x0 + x1) / 2, y1 - 1))
+    p.rect(_shade(c, 0.5), (x0 + x1) / 2 - 2, y0 + 2, (x0 + x1) / 2 + 2, y0 + 5, ink=False)
+def _fumaca(p, x, y, n=4, dx=6):
+    for i in range(n): p.line(ESC, 3.2, (x + i * dx, y), (x + i * dx + 6, y - 7))
+def _galao(p, x, y, cor=(74, 84, 54)):
+    p.rect(cor, x, y - 20, x + 13, y); p.line(_shade(cor, 0.6), 1, (x + 2, y - 18), (x + 11, y - 2)); p.line(_shade(cor, 0.6), 1, (x + 11, y - 18), (x + 2, y - 2))
+def _gancho(p, x, y): p.circ(ESC, x, y, 3.5, 8); p.circ((150, 150, 150), x, y, 1.5, 6, ink=False)
+def _grade(p, c, x0, y0, x1, y1, n=5):
+    p.rect(_shade(c, 0.7), x0, y0, x1, y1)
+    for i in range(1, n): xx = x0 + (x1 - x0) * i / n; p.line(_shade(c, 0.45), 1, (xx, y0 + 1), (xx, y1 - 1))
+def _vigia(p, x, y, w=7, h=4): p.rect(ESC, x - w / 2, y - h / 2, x + w / 2, y + h / 2); p.rect(VIDRO, x - w / 2 + 1, y - h / 2 + 1, x + w / 2 - 1, y, ink=False)
+def _cesto(p, c, x0, y0, x1, y1):
+    p.rect(_shade(c, 0.6), x0, y1 - 3, x1, y1)
+    for i in range(6): xx = x0 + (x1 - x0) * i / 5; p.line(_shade(c, 0.5), 1.2, (xx, y0), (xx, y1))
+    p.line(_shade(c, 0.5), 1.2, (x0, y0), (x1, y0)); _caixa(p, (110, 100, 70), x0 + 3, y0 + 4, x0 + (x1 - x0) * 0.55, y1 - 3)
+
+def _cor(o, padrao): return o["cor"] or padrao
+
+def _d_leopard(p, o):
+    c = _cor(o, OD)
+    for xx in (-80, -20, 40, 100): _costura(p, c, (xx, -53), (xx, -39))
+    _rebites(p, c, -126, 132, -50, 22)
+    _costura(p, c, (-84, -100), (70, -106)); _escotilha(p, c, -46, -124); _escotilha(p, c, -14, -128, 16)
+    _periscopio(p, 8, -130); _fumaca(p, -74, -108); _cesto(p, c, -112, -118, -86, -90)
+    _caixa(p, c, -132, -94, -104, -84); _farol(p, 140, -68); _gancho(p, 144, -50)
+    p.rect(ESC, -100, -96, -92, -84)
+def _d_abrams(p, o):
+    c = _cor(o, TANC)
+    for xx in (-80, -20, 40, 100): _costura(p, c, (xx, -53), (xx, -39))
+    _rebites(p, c, -126, 132, -50, 22)
+    _cesto(p, c, -140, -118, -118, -86); _escotilha(p, c, -70, -120); _periscopio(p, -40, -124)
+    _fumaca(p, 64, -112, 3); _costura(p, c, (-110, -100), (90, -100)); _farol(p, 150, -66); _gancho(p, 150, -52)
+    _grade(p, c, -134, -82, -100, -74, 6)
+def _d_t90(p, o):
+    c = _cor(o, (88, 100, 62))
+    for xx in (-80, -20, 40, 100): _costura(p, c, (xx, -53), (xx, -39))
+    _escotilha(p, c, -36, -118); _periscopio(p, -14, -120)
+    for xx in (30, 52):                                                          # Shtora (holofotes vermelhos)
+        p.rect(ESC, xx - 7, -108, xx + 7, -98); p.rect((200, 40, 40), xx - 5, -106, xx + 5, -100, ink=False)
+    p.circ(_shade(c, 0.8), -146, -70, 10, 12); p.circ(_shade(c, 0.8), -146, -92, 10, 12)
+    _farol(p, 146, -62); _fumaca(p, -56, -104, 3)
+def _d_tiger(p, o):
+    c = _cor(o, AMAR)
+    for i in range(5): p.rect(_shade(ESC, 1.4), -66 + i * 11, -126, -58 + i * 11, -112)
+    _rebites(p, c, -126, 126, -70, 18); _rebites(p, c, -64, 50, -96, 10)
+    _farol(p, 118, -94); _caixa(p, c, -128, -98, -96, -88); p.line(ESC, 1.5, (-100, -76), (100, -76))
+    _escotilha(p, c, 20, -140, 18)
+def _d_ft(p, o):
+    c = _cor(o, (150, 140, 110))
+    _rebites(p, c, -84, 60, -48, 12); _rebites(p, c, -76, 30, -74, 9); _rebites(p, c, -22, 26, -90, 5)
+    _vigia(p, 14, -108, 8, 3); _vigia(p, 56, -70, 9, 3)
+def _d_mark1(p, o):
+    c = _cor(o, (122, 106, 80))
+    _rebites(p, c, -100, 110, -104, 16); _rebites(p, c, -120, 130, -24, 18); _vigia(p, 90, -100, 10, 4)
+def _d_hetzer(p, o):
+    c = _cor(o, AMAR)
+    _rebites(p, c, -96, 96, -60, 14); _costura(p, c, (-104, -80), (60, -84)); p.line(ESC, 2.5, (-14, -120), (22, -122))
+    p.circ(_shade(RODA, 1.1), -120, -80, 12, 14)
+def _d_centauro(p, o):
+    c = _cor(o, (92, 100, 66))
+    _rebites(p, c, -140, 96, -40, 18); _costura(p, c, (-150, -56), (146, -56)); _escotilha(p, c, -40, -116)
+    _periscopio(p, -10, -118); _fumaca(p, -70, -104, 3); _farol(p, 146, -46); _caixa(p, c, 0, -76, 40, -64); _cesto(p, c, -100, -104, -80, -80)
+def _d_cascavel(p, o):
+    c = _cor(o, (100, 108, 74))
+    _rebites(p, c, -96, 70, -36, 12); _escotilha(p, c, -20, -106, 18); _farol(p, 104, -40); _vigia(p, 84, -56, 10, 4)
+    _caixa(p, c, -98, -80, -70, -70); _gancho(p, 106, -30)
+def _d_m113(p, o):
+    c = _cor(o, OD)
+    _rebites(p, c, -94, 54, -46, 14); _costura(p, c, (54, -100), (54, -42)); _escotilha(p, c, -40, -100)
+    p.poly(_shade(c, 0.85), (80, -84), (106, -66), (110, -70), (84, -88))           # prancha de flutuação
+    _farol(p, 100, -50); _grade(p, c, 60, -96, 84, -90, 4); _galao(p, -96, -40)
+def _d_bmp1(p, o):
+    c = _cor(o, (88, 100, 62))
+    for i in range(4): p.circ(ESC, -100 + i * 26, -64, 2.6, 8)
+    _farol(p, 128, -48); _escotilha(p, c, -80, -86); _rebites(p, c, -120, 120, -46, 16)
+def _d_bradley(p, o):
+    c = _cor(o, TANC)
+    for i in range(6):
+        for j in range(2): p.rect(_shade(c, 0.93), -116 + i * 30, -100 + j * 28, -90 + i * 30, -76 + j * 28)
+    for i in range(3): p.circ(ESC, -90 + i * 40, -62, 2.4, 8)
+    _farol(p, 128, -48); _fumaca(p, 40, -136, 3); _periscopio(p, -10, -140)
+def _d_guarani(p, o):
+    c = _cor(o, (92, 104, 70))
+    p.rect(_shade(c, 0.9), -80, -100, -40, -44); p.line(ESC, 2, (-48, -74), (-44, -74))   # porta lateral
+    for xx in (-110, -20, 10, 40): _vigia(p, xx, -96, 10, 5)
+    _rebites(p, c, -130, 130, -36, 20); _rebites(p, c, -130, 60, -108, 14)
+    _farol(p, 134, -40); _farol(p, 120, -60, 2.5); p.line(ESC, 1.5, (100, -96), (112, -104))
+    _caixa(p, c, 0, -70, 44, -50)
+def _d_stryker(p, o):
+    c = _cor(o, (90, 98, 70))
+    for i in range(7): _costura(p, c, (-140 + i * 36, -104), (-140 + i * 36, -30))
+    for xx in (-100, -40, 20): _vigia(p, xx, -96, 10, 5)
+    _rebites(p, c, -150, 150, -34, 24); _farol(p, 152, -40); _galao(p, -150, -30)
+def _d_gepard(p, o):
+    c = _cor(o, (92, 102, 70))
+    for xx in (-80, -20, 40, 100): _costura(p, c, (xx, -84), (xx, -56))
+    _escotilha(p, c, -20, -150); _fumaca(p, -66, -140, 3); _farol(p, 146, -64); _rebites(p, c, -64, 60, -90, 10)
+def _d_shilka(p, o):
+    c = _cor(o, (88, 100, 62))
+    _escotilha(p, c, 10, -110); _farol(p, 124, -48); _rebites(p, c, -110, 110, -46, 16); _caixa(p, c, -120, -86, -96, -74)
+def _d_m109(p, o):
+    c = _cor(o, OD)
+    p.rect(_shade(c, 0.9), -124, -134, -104, -96); _escotilha(p, c, -40, -140); _rebites(p, c, -120, 120, -46, 16)
+    _farol(p, 134, -52); _caixa(p, c, 60, -92, 90, -82); _costura(p, c, (-100, -100), (40, -100))
+def _d_pzh(p, o):
+    c = _cor(o, (96, 106, 74))
+    _escotilha(p, c, -60, -150); _periscopio(p, -20, -150); _rebites(p, c, -120, 120, -46, 16); _farol(p, 134, -52)
+    _fumaca(p, 40, -130, 3); _cesto(p, c, -150, -140, -130, -96)
+def _d_mrap(p, o):
+    c = _cor(o, TANC)
+    for i in range(6): p.line(_shade(c, 0.5), 1.6, (112 + i * 3.5, -112), (114 + i * 3.5, -64))        # grade frontal
+    for x0, x1 in ((-20, 30), (-110, -56)):                                                                # portas
+        _costura(p, c, (x0, -162), (x1, -162), (x1, -60), (x0, -60), (x0, -162)); p.line(ESC, 2.4, (x1 - 10, -110), (x1 - 4, -110))
+    _rebites(p, c, -120, 126, -64, 20); _farol(p, 128, -76); p.line(ESC, 1.5, (86, -140), (100, -150)); p.rect(ESC, 98, -156, 104, -144)
+    p.rect(ESC, 36, -60, 70, -54)                                                                           # degrau
+def _d_biber(p, o):
+    c = _cor(o, OD); _rebites(p, c, -126, 130, -60, 20); _farol(p, 146, -58); _escotilha(p, c, 60, -88)
+def _d_berge(p, o):
+    c = _cor(o, OD)
+    p.circ((70, 72, 74), -60, -80, 14, 16); p.circ((130, 130, 126), -60, -80, 9, 12, ink=False)              # guincho
+    for k in range(4): p.line((60, 60, 60), 1, (-69, -86 + k * 4), (-51, -86 + k * 4))
+    _rebites(p, c, -126, 130, -60, 20); _farol(p, 140, -60); _escotilha(p, c, -20, -104); _caixa(p, c, -130, -112, -100, -104)
+
+DETALHES = {"leopard": _d_leopard, "abrams": _d_abrams, "t90": _d_t90, "tiger": _d_tiger, "ft": _d_ft, "mark1": _d_mark1,
+            "hetzer": _d_hetzer, "centauro": _d_centauro, "cascavel": _d_cascavel, "m113": _d_m113, "bmp1": _d_bmp1,
+            "bradley": _d_bradley, "guarani": _d_guarani, "stryker": _d_stryker, "gepard": _d_gepard, "shilka": _d_shilka,
+            "m109": _d_m109, "pzh2000": _d_pzh, "mrap": _d_mrap, "biber": _d_biber, "berge": _d_berge}
+
 def blindado(d, x, y, s=1.0, modelo="leopard", vira=1, a=255, anda=0.0, elev=0.0, recuo=0.0, porta=0.0,
              ponte=0.0, guindaste=0.0, cor=None, ang=0.0, dano=0.0, **kw):
     bob = 1.5 * math.sin(NOW[0] * 14) * min(1.0, abs(anda)) if anda else 0.0
-    p = _Pen(d, x, y + bob * s, s, ang, vira, 0, a)
     o = dict(fase=NOW[0] * anda, elev=elev, recuo=recuo, porta=porta, ponte=ponte, guindaste=guindaste, cor=cor, **kw)
-    r = MODELOS[modelo](p, o)
-    out = {k: p.T(*v) for k, v in r.items()}
+    frente = 720 if modelo == "biber" else (330 if modelo in ("tiger", "leopard", "abrams", "t90", "centauro", "hetzer", "m109", "pzh2000") else 230)
+    if abs(ang) > 1:
+        R = max(frente, 300) * s; box = (x - R, y - R, x + R, y + R)
+    else:
+        xa, xb = x - vira * 240 * s, x + vira * frente * s
+        box = (min(xa, xb), y - 300 * s, max(xa, xb), y + 20 * s)
+    if abs(ang) < 25 and a > 60: sombra_chao(d, x + vira * 6 * s, y + 2 * s, 300 * s, 16 * s, 80 * a / 255)
+    def desenha(dl, ox, oy):
+        p = _Pen(dl, x - ox, y + bob * s - oy, s, ang, vira, 0, a)
+        r = MODELOS[modelo](p, o)
+        if DETALHE[0] and modelo in DETALHES and s * abs(p.k / s) > 0.25: DETALHES[modelo](p, o)
+        return {k: (p.T(*v)[0] + ox, p.T(*v)[1] + oy) for k, v in r.items()}
+    out = ilustrar(d, box, desenha, faixa=None if abs(ang) > 1 else (y - 150 * s, y), sujeira=0.0 if a < 200 else 0.35)
     if dano > 0:
         tx, ty = out["topo"]
         for i in range(3):

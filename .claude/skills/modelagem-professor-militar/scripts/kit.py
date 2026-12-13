@@ -42,6 +42,89 @@ def ramp(t, t0, dur=0.35):
 def P(*pts): return [(x * S, y * S) for x, y in pts]
 def A(c, a): return tuple(c[:3]) + (int(max(0, min(255, a))),)
 
+DETALHE = [True]   # contorno de nanquim + luz em cima + sombra embaixo em todo polígono de veículo/arma
+
+def relevo(d, dp, col, a, k=1.0, minimo=7):
+    """acabamento de ilustração num polígono já preenchido (dp em coordenadas do desenho, já x S):
+    contorno escuro, filete de luz nas arestas viradas para cima e de sombra nas viradas para baixo"""
+    if not DETALHE[0] or len(dp) < 3 or a < 40: return
+    xs = [q[0] for q in dp]; ys = [q[1] for q in dp]
+    if max(max(xs) - min(xs), max(ys) - min(ys)) < minimo * S: return
+    area = sum(dp[i][0] * dp[i - 1][1] - dp[i - 1][0] * dp[i][1] for i in range(len(dp)))
+    sg = 1 if area > 0 else -1
+    lw = max(1, int(round(1.6 * k * S))); off = 1.4 * k * S
+    luz = tuple(min(255, int(v * 1.28 + 18)) for v in col[:3]); somb = tuple(int(v * 0.62) for v in col[:3])
+    n = len(dp)
+    for i in range(n):
+        (x0, y0), (x1, y1) = dp[i - 1], dp[i]
+        ex, ey = x1 - x0, y1 - y0; L = math.hypot(ex, ey)
+        if L < 4 * S: continue
+        nx, ny = sg * ey / L, -sg * ex / L          # normal para fora
+        if ny < -0.4: cor, al = luz, 0.75
+        elif ny > 0.4: cor, al = somb, 0.6
+        else: continue
+        d.line([(x0 - nx * off, y0 - ny * off), (x1 - nx * off, y1 - ny * off)], fill=A(cor, a * al), width=lw)
+    tinta = tuple(int(v * 0.38) for v in col[:3])
+    d.line(list(dp) + [dp[0]], fill=A(tinta, a * 0.9), width=lw, joint="curve")
+
+_TEX = {}
+def _textura(h, w):
+    """pintura gasta: manchas grandes + grão fino (fixa, gerada uma vez)"""
+    if "t" not in _TEX:
+        rng = np.random.default_rng(7)
+        big = Image.fromarray((rng.random((40, 40)) * 255).astype(np.uint8)).resize((2048, 2048), Image.BICUBIC)
+        mid = Image.fromarray((rng.random((160, 160)) * 255).astype(np.uint8)).resize((2048, 2048), Image.BICUBIC)
+        fine = rng.random((2048, 2048))
+        t = 0.93 + 0.08 * np.asarray(big, np.float32) / 255 + 0.04 * np.asarray(mid, np.float32) / 255 + 0.03 * fine
+        _TEX["t"] = t.astype(np.float32)
+        _TEX["m"] = (np.asarray(mid, np.float32) / 255).astype(np.float32)
+    t, m = _TEX["t"], _TEX["m"]
+    ry, rx = -(-h // 2048), -(-w // 2048)
+    if ry > 1 or rx > 1: t, m = np.tile(t, (ry, rx)), np.tile(m, (ry, rx))
+    return t[:h, :w], m[:h, :w]
+
+def ilustrar(d, box, desenha, faixa=None, luz=0.2, sujeira=0.3, tinta=(16, 18, 14), lama=(104, 88, 62)):
+    """desenha o objeto numa camada própria e dá acabamento de ilustração:
+    volume (luz em cima, sombra embaixo), pintura gasta, sujeira na parte de baixo e contorno grosso de nanquim.
+    box = (x0, y0, x1, y1) em coordenadas de tela 1280x720; desenha(dl, ox, oy) desenha com origem deslocada (ox, oy)
+    e o que ela devolver é devolvido. faixa = (y_topo, y_base) do volume em tela (padrão: altura do desenho)."""
+    if not DETALHE[0]: return desenha(d, 0, 0)
+    x0, y0, x1, y1 = box
+    x0 = max(-200, x0); y0 = max(-200, y0); x1 = min(W + 200, x1); y1 = min(H + 200, y1)
+    if x1 - x0 < 2 or y1 - y0 < 2: return desenha(d, 0, 0)
+    w, h = int((x1 - x0) * S) + 2, int((y1 - y0) * S) + 2
+    lay = Image.new("RGBA", (w, h), (0, 0, 0, 0)); dl = ImageDraw.Draw(lay, "RGBA")
+    r = desenha(dl, x0, y0)
+    bb = lay.getbbox()
+    if not bb: return r
+    m = 4
+    bx0, by0, bx1, by1 = max(0, bb[0] - m), max(0, bb[1] - m), min(w, bb[2] + m), min(h, bb[3] + m)
+    lay = lay.crop((bx0, by0, bx1, by1)); h2, w2 = by1 - by0, bx1 - bx0
+    arr = np.asarray(lay, dtype=np.float32)
+    al = arr[..., 3]
+    if faixa: top, bot = (faixa[0] - y0) * S - by0, (faixa[1] - y0) * S - by0
+    else: top, bot = m, h2 - m
+    yy = np.clip((np.arange(h2, dtype=np.float32) - top) / max(1.0, bot - top), 0, 1.2)
+    f = ((1 + luz) - 2 * luz * yy ** 1.3).astype(np.float32)
+    tex, mancha = _textura(h2, w2)
+    rgb = arr[..., :3] * (tex * f[:, None])[..., None]
+    if sujeira > 0:
+        k = ((np.clip((yy - 0.62) / 0.38, 0, 1) * sujeira).astype(np.float32)[:, None] * (0.55 + 0.45 * mancha))[..., None]
+        rgb = rgb + (np.array(lama, np.float32) - rgb) * k
+    out = np.empty((h2, w2, 4), np.uint8); out[..., :3] = np.clip(rgb, 0, 255); out[..., 3] = arr[..., 3]
+    obj = Image.fromarray(out, "RGBA")
+    if tinta:
+        A_ = lay.getchannel("A").filter(ImageFilter.MaxFilter(2 * max(1, int(round(1.6 * S))) + 1))
+        base = Image.new("RGBA", (w2, h2), tuple(tinta) + (0,)); base.putalpha(A_.point(lambda v: int(v * 0.92)))
+        base.alpha_composite(obj); obj = base
+    alvo = d._image; px, py = int(round(x0 * S)) + bx0, int(round(y0 * S)) + by0
+    if alvo.mode == "RGBA": alvo.alpha_composite(obj, (max(0, px), max(0, py)), (max(0, -px), max(0, -py)))
+    else: alvo.paste(obj, (px, py), obj)
+    return r
+
+def sombra_chao(d, x, y, w, h=10, a=70):
+    d.ellipse(P((x - w / 2, y - h / 2), (x + w / 2, y + h / 2)), fill=(0, 0, 0, int(a)))
+
 # ---------------- fundos ----------------
 _bg = {}
 def bg_navy():
