@@ -419,7 +419,7 @@ def d1(im, d, t, Wd):
     oceano(d, Y + 30, 140)
     tag(d, t, Wd("barcos pequenos"), 640, 90, "TORPEDEIROS: PEQUENOS E RÁPIDOS", RED)
     bigtext(d, t, tc + 0.4, 640, 170, "DESTRUIDOR DE TORPEDEIROS", 34)
-    tag(d, t, tn, 640, 250, "→ DESTRÓIER", (30, 60, 130))
+    tag(d, t, tn, 640, 250, "O NOME VIROU: DESTRÓIER", (30, 60, 130))
 
 @larga
 def d2(im, d, t, Wd):
@@ -574,7 +574,7 @@ def f3(im, d, t, Wd):
     p = ramp(t, tb, 0.5) * (1 - ramp(t, tc - 0.4, 0.4))
     if p > 0:
         barco_pesca(d, 640, 300, 1.4, a=int(255 * p), cor=(60, 70, 80))
-        label(d, 640, 380, "BARCO BALEEIRO → CORVETA", p, 18, GOLD)
+        label(d, 640, 380, "DE BARCO BALEEIRO A CORVETA", p, 18, GOLD)
     if t > tc - 0.4:
         off = (t - tc) * 30
         for i in range(3): mercante(d, 300 + i * 360 - off, Y - 20, 0.45, anda=0.8)
@@ -782,7 +782,7 @@ def i4(im, d, t, Wd):
     to = Wd("oxigenio"); ta = Wd("agua doce"); tc = Wd("comida")
     fundo_submerso(d)
     navio_g(d, 520, 420, 1.0, "sub_nuclear", anda=1)
-    for i, (tt, txt, cor) in enumerate(((to, "O₂", (140, 220, 255)), (ta, "H₂O", (120, 200, 240)))):
+    for i, (tt, txt, cor) in enumerate(((to, "O2", (140, 220, 255)), (ta, "H2O", (120, 200, 240)))):
         if t > tt:
             for j in range(5):
                 u = (NOW[0] * 0.6 + j / 5) % 1; bx = 420 + i * 200 + 20 * math.sin(j + NOW[0]); by = 360 - 200 * u
