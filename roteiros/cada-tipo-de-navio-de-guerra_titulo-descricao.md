@@ -7,7 +7,7 @@ Cada Tipo de Navio de Guerra Explicado em 10 Minutos
 - Destróier, Fragata ou Corveta? Cada Navio de Guerra Explicado
 - 12 Navios de Guerra e o Que Cada Um Faz
 
-*(Duração final do vídeo: 9:46.)*
+*(Duração final do vídeo: 9:50.)*
 
 ---
 
