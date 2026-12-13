@@ -7,7 +7,7 @@ Cada Tipo de Navio de Guerra Explicado em 10 Minutos
 - Destróier, Fragata ou Corveta? Cada Navio de Guerra Explicado
 - 12 Navios de Guerra e o Que Cada Um Faz
 
-*(O número de minutos do título é ajustado pela duração real do áudio.)*
+*(Duração final do vídeo: 9:46.)*
 
 ---
 
@@ -15,19 +15,19 @@ Cada Tipo de Navio de Guerra Explicado em 10 Minutos
 
 Qual a diferença entre destróier, fragata e corveta? Neste vídeo, o Explicação Militar explica os 12 tipos de navio de guerra, do encouraçado ao navio de reabastecimento: por que o Yamato afundou sem chegar perto dos navios inimigos, como o piloto pousa num porta-aviões acelerando tudo, por que o caça-minas tem casco de madeira, como o submarino nuclear fabrica o próprio oxigênio e o que a Marinha do Brasil tem: Atlântico, Riachuelo, fragatas Tamandaré, Niterói e Barroso, Bahia e o futuro submarino nuclear Álvaro Alberto.
 
-⏱️ Capítulos (tempos ajustados depois da narração final)
+⏱️ Capítulos
 0:00 Encouraçado
-Porta-aviões
-Cruzador
-Destróier
-Fragata
-Corveta
-Navio-patrulha
-Submarino convencional
-Submarino nuclear
-Navio anfíbio
-Caça-minas
-Navio de reabastecimento
+1:11 Porta-aviões
+2:17 Cruzador
+3:11 Destróier
+3:56 Fragata
+4:39 Corveta
+5:31 Navio-patrulha
+6:16 Submarino convencional
+6:58 Submarino nuclear
+7:42 Navio anfíbio
+8:25 Caça-minas
+9:03 Navio de reabastecimento
 
 💬 Qual navio da Marinha do Brasil você quer ver num vídeo só dele: o Atlântico, o submarino Riachuelo ou a fragata Tamandaré? Deixa nos comentários!
 
