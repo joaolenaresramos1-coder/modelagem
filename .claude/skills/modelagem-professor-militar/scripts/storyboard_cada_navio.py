@@ -204,7 +204,8 @@ def a3(im, d, t, Wd):
         x = mover(t, 0.3 + i * 0.6, 4.0, -400 - i * 200, 380 + i * 480)
         r = navio_g(d, x, yy, 0.8 - 0.1 * (1 - i), "encouracado", anda=1.0 if t < 4.6 else 0.3, elev=5)
         label(d, x, yy - 190, nome, ramp(t, tb + 0.5 + i * 0.4), 16, GOLD)
-    oceano(d, Y - 40, 120); oceano(d)
+        if i == 0: oceano(d, Y - 40, 120)
+    oceano(d)
     numcard(d, t, tb, 640, 130, "1910", "CHEGAM AO BRASIL", 260)
     bandeira(d, 1120, 120, None, 90, 60, int(255 * ramp(t, 0.2)), br=True)
     label(d, 640, 230, "CONSTRUÍDOS NA INGLATERRA", ramp(t, Wd("inglaterra")), 18, WHITE)
@@ -276,10 +277,10 @@ def b2(im, d, t, Wd):
 @larga
 def b3(im, d, t, Wd):
     taf = Wd("afundado pela")
-    navio_g(d, 330, Y - 30, 0.62, "porta_avioes", cor=(126, 130, 136))
+    navio_g(d, 330, Y - 30, 0.62, "porta_avioes", cor=(126, 130, 136)); oceano(d, Y - 30, 120)
     dy, ang = afunda(t, taf if t > taf else None, 4.5)
     navio_g(d, 960, Y + dy, 0.62, "porta_avioes", ang=ang, cor=(132, 134, 138))
-    oceano(d, Y - 30, 120); oceano(d)
+    oceano(d)
     bandeira(d, 640, 110, None, 90, 60, int(255 * ramp(t, 0.2)), br=True)
     label(d, 330, Y + 60, "MINAS GERAIS · 1960–2001", ramp(t, Wd("minas gerais")), 16, GOLD)
     label(d, 960, Y + 60, "SÃO PAULO · EX-FRANCÊS", ramp(t, Wd("sao paulo")), 16, GOLD)
@@ -318,11 +319,11 @@ def b4(im, d, t, Wd):
 @larga
 def b5(im, d, t, Wd):
     ts = Wd("nunca anda sozinho"); ta = Wd("alvo mais")
-    r = navio_g(d, 640, Y - 30, 0.9, "porta_avioes", anda=0.4)
+    r = navio_g(d, 640, Y - 30, 0.9, "porta_avioes", anda=0.4); oceano(d, Y - 30, 150)
     for i, (m, x, y, s) in enumerate((("cruzador", 220, Y + 40, 0.45), ("destroier", 1080, Y + 40, 0.45), ("fragata", 640, Y + 90, 0.42))):
         p = ramp(t, ts + i * 0.3, 0.6)
         if p > 0: navio_g(d, x + (1 - p) * (-400 if x < 640 else 400), y, s, m, anda=0.6, a=int(255 * p))
-    oceano(d, Y - 30, 150); oceano(d, Y + 40, 120)
+    oceano(d, Y + 40, 120)
     if t > ta:
         d.ellipse(P((640 - 90, Y - 130), (640 + 90, Y + 10)), outline=(220, 60, 60, int(220 * ramp(t, ta))), width=3 * S)
         d.line(P((640 - 110, Y - 60), (640 + 110, Y - 60)), fill=(220, 60, 60, int(220 * ramp(t, ta))), width=2 * S)
@@ -335,10 +336,10 @@ def b5(im, d, t, Wd):
 def c1(im, d, t, Wd):
     tr = Wd("rapido bastante"); tf = Wd("forte o bastante")
     navio_g(d, 260, Y - 50, 0.55, "encouracado")
-    navio_g(d, 1050, Y - 50, 0.55, "destroier")
+    navio_g(d, 1050, Y - 50, 0.55, "destroier"); oceano(d, Y - 50, 140)
     x = 640 if t < tr else mover(t, tr, 3.0, 640, 1500)
     r = navio_g(d, x, Y + 40, 0.75, "cruzador", anda=1.0 if t > tr else 0.2, elev=8 * ramp(t, tf))
-    oceano(d, Y - 50, 140); oceano(d, Y + 40)
+    oceano(d, Y + 40)
     label(d, 260, Y - 170, "MAIOR", ramp(t, Wd("menor que")), 15, WHITE)
     label(d, 1050, Y - 150, "MENOR", ramp(t, Wd("maior que")), 15, WHITE)
     tag(d, t, tr, 640, 100, "RÁPIDO", (30, 60, 130))
@@ -349,9 +350,9 @@ def c1(im, d, t, Wd):
 @larga
 def c2(im, d, t, Wd):
     tr = Wd("radares"); tm = Wd("misseis em tubos")
-    navio_g(d, 300, Y - 40, 0.55, "porta_avioes")
+    navio_g(d, 300, Y - 40, 0.55, "porta_avioes"); oceano(d, Y - 40, 140)
     r = navio_g(d, 760, Y + 30, 0.95, "cruzador", anda=0.5, vls=ramp(t, tm, 0.4) if t > tm else -1)
-    oceano(d, Y - 40, 140); oceano(d, Y + 30)
+    oceano(d, Y + 30)
     if t > tr: pulso_radar(d, t, tr, r["topo"][0], r["topo"][1], 1200, 150, 600)
     for i in range(3): lancamento_vls(d, t, tm + 0.4 + i * 0.6, r["vls"], (1300, 80 + i * 60), 0.6)
     tag(d, t, Wd("ticonderoga"), 760, 90, "TICONDEROGA (EUA)", (30, 60, 130))
@@ -364,7 +365,8 @@ def c3(im, d, t, Wd):
         x = mover(t, 0.4 + i * 0.6, 3.5, -300, 380 + i * 520)
         navio_g(d, x, Y - 20 + i * 50, 0.7, "cruzador", cor=(128, 136, 142), anda=1 if t < 4 + i * 0.6 else 0.2, num=["C11", "C12"][i])
         label(d, x, Y - 150 + i * 50, nome, ramp(t, Wd(nome.lower().replace("é", "e")) + 0.2), 16, GOLD)
-    oceano(d, Y - 20, 140); oceano(d, Y + 30)
+        if i == 0: oceano(d, Y - 20, 140)
+    oceano(d, Y + 30)
     flag(d, 520, 130, "eua", 90, 60, int(255 * ramp(t, Wd("estados unidos"))))
     arrow(d, t, Wd("estados unidos") + 0.3, 590, 130, 690, 130)
     bandeira(d, 760, 130, None, 90, 60, int(255 * ramp(t, Wd("estados unidos") + 0.6)), br=True)
@@ -399,6 +401,7 @@ def c5(im, d, t, Wd):
 def d1(im, d, t, Wd):
     tt = Wd("lancavam torpedos"); tc = Wd("para cacar"); tn = Wd("encurtou")
     r = navio_g(d, 1020, Y - 30, 0.75, "encouracado", vira=-1, dano=ramp(t, tt + 1.6, 0.5) if t > tt + 1.5 else 0)
+    oceano(d, Y - 30, 150)
     boats = []
     for i in range(3):
         x = mover(t, 0.2 + i * 0.3, 3.0, -200 - i * 100, 420 + i * 70)
@@ -413,7 +416,7 @@ def d1(im, d, t, Wd):
         x = mover(t, tc, 2.0, -400, 220)
         dr = navio_g(d, x, Y + 70, 0.6, "destroier", anda=1.0)
         for i in range(3): disparo(d, t, tc + 1.2 + i * 0.4, dr["bocas"][0], 1, 0.6)
-    oceano(d, Y - 30, 150); oceano(d, Y + 30, 140)
+    oceano(d, Y + 30, 140)
     tag(d, t, Wd("barcos pequenos"), 640, 90, "TORPEDEIROS: PEQUENOS E RÁPIDOS", RED)
     bigtext(d, t, tc + 0.4, 640, 170, "DESTRUIDOR DE TORPEDEIROS", 34)
     tag(d, t, tn, 640, 250, "→ DESTRÓIER", (30, 60, 130))
@@ -461,10 +464,11 @@ def e1(im, d, t, Wd):
     ts = Wd("cacar submarinos"); te = Wd("escutar outros")
     navio_g(d, 330, Y - 60, 0.6, "destroier"); label(d, 330, Y - 170, "DESTRÓIER", ramp(t, 0.3), 14, WHITE)
     r = navio_g(d, 900, Y - 60, 0.6, "fragata", num="F40"); label(d, 900, Y - 160, "FRAGATA", ramp(t, 0.6), 14, GOLD)
+    oceano(d, Y - 60, 150)
     sx = mover(t, ts, 4, 1400, 1000)
     navio_g(d, sx, Y + 90, 0.32, "submarino", vira=-1, anda=1)
     if t > te: mercante(d, mover(t, te, 3, -400, 420), Y + 40, 0.5, anda=1)
-    oceano(d, Y - 60, 150); oceano(d, Y + 40, 120)
+    oceano(d, Y + 40, 120)
     if t > ts: sonar(d, 900, Y - 40, t, 1.0, vira=1, abre=70)
     tag(d, t, Wd("mais barata"), 640, 90, "MENOR E MAIS BARATA", (30, 60, 130))
     tag(d, t, ts, 640, 150, "CAÇA SUBMARINOS · ESCOLTA", RED)
@@ -537,10 +541,10 @@ def e5(im, d, t, Wd):
 def f1(im, d, t, Wd):
     tl = Wd("litoral")
     navio_g(d, 300, Y - 60, 0.6, "fragata"); label(d, 300, Y - 160, "FRAGATA", ramp(t, 0.3), 14, WHITE)
-    costa(d, 820, 1280, 490, 50, (70, 88, 66))
+    costa(d, 820, 1280, 490, 50, (70, 88, 66)); oceano(d, Y - 60, 150)
     x = mover(t, tl, 5, 520, 760) if t > tl else 520
     r = navio_g(d, x, Y + 30, 0.95, "corveta", anda=0.7 if t > tl else 0.2, elev=8)
-    oceano(d, Y - 60, 150); oceano(d, Y + 30)
+    oceano(d, Y + 30)
     label(d, 1060, 420, "LITORAL", ramp(t, tl), 16, GOLD)
     callout(d, t, Wd("canhao"), r["bocas"][0][0], r["bocas"][0][1], r["bocas"][0][0] + 80, 340, "CANHÃO")
     callout(d, t, Wd("misseis e sonar"), r["topo"][0] - 30, r["topo"][1] + 60, r["topo"][0] - 120, 300, "MÍSSEIS")
@@ -553,12 +557,13 @@ def f2(im, d, t, Wd):
     tb = Wd("corveta barroso")
     x1 = mover(t, 0.2, 4, -300, 380)
     navio_g(d, x1, Y - 40, 0.75, "corveta", num="V30", anda=1 if t < 4.2 else 0.2)
+    oceano(d, Y - 40, 150)
     label(d, x1, Y - 150, "CLASSE INHAÚMA", ramp(t, Wd("em auma")), 15, GOLD)
     if t > tb - 0.5:
         x2 = mover(t, tb - 0.5, 3, 1500, 900)
         navio_g(d, x2, Y + 40, 0.85, "corveta", num="V34", vira=-1, anda=1 if t < tb + 2.5 else 0.2)
         label(d, x2, Y - 70, "BARROSO", ramp(t, tb), 15, GOLD)
-    oceano(d, Y - 40, 150); oceano(d, Y + 40)
+    oceano(d, Y + 40)
     tag(d, t, Wd("projetou"), 640, 90, "PROJETO E CONSTRUÇÃO BRASILEIROS", (40, 120, 70))
     bandeira(d, 640, 170, None, 80, 54, int(255 * ramp(t, 0.3)), br=True)
     label(d, 640, 680, "ARSENAL DE MARINHA DO RIO DE JANEIRO", ramp(t, Wd("arsenal")), 16, WHITE)
@@ -573,12 +578,13 @@ def f3(im, d, t, Wd):
     if t > tc - 0.4:
         off = (t - tc) * 30
         for i in range(3): mercante(d, 300 + i * 360 - off, Y - 20, 0.45, anda=0.8)
+        oceano(d, Y - 20, 160)
         for i in range(4): navio_g(d, 140 + i * 360 - off, Y + 50, 0.35, "corveta", cor=(140, 150, 156), anda=1, num="K" + str(10 + i))
     if t > tsub:
         sx = mover(t, tsub, 3, 1300, 1050); navio_g(d, sx, Y + 140, 0.3, "submarino", vira=-1, cor=(70, 74, 70), anda=1)
         for i in range(3):   # cargas de profundidade
             coluna_agua(d, t, tsub + 1.8 + i * 0.4, 1000 + i * 40, Y + 50, 0.8)
-    oceano(d, Y - 20, 160); oceano(d, Y + 50, 150)
+    oceano(d, Y + 50, 150)
     numcard(d, t, Wd("centenas"), 220, 140, "CENTENAS", "CORVETAS FLOWER (2ª GUERRA)", 280)
     tag(d, t, tc, 640, 90, "PROTEGER OS COMBOIOS", (30, 60, 130))
 
@@ -941,10 +947,11 @@ def l1(im, d, t, Wd):
     tl = Wd("leva combustivel")
     for i, (m, x) in enumerate((("destroier", 260), ("fragata", 640), ("corveta", 1000))):
         navio_g(d, x, Y - 40, 0.5, m, anda=0.5)
-        medidor(d, x - 70, Y - 170, 140, 0.8 - 0.65 * ramp(t, 0.2, 3.0) + 0.75 * ramp(t, tl + 1.0, 2.0), "", RED if t < tl + 1 else GOLD)
+    oceano(d, Y - 40, 150)
+    for i in range(3): medidor(d, (260, 640, 1000)[i] - 70, Y - 170, 140, 0.8 - 0.65 * ramp(t, 0.2, 3.0) + 0.75 * ramp(t, tl + 1.0, 2.0), "", RED if t < tl + 1 else GOLD)
     x = mover(t, tl - 1.0, 3, -500, 640)
     navio_g(d, x, Y + 60, 0.8, "reabastecimento", anda=1)
-    oceano(d, Y - 40, 150); oceano(d, Y + 60)
+    oceano(d, Y + 60)
     for i, (w, txt, cor) in enumerate((("combustivel", "COMBUSTÍVEL", GOLD), ("comida", "COMIDA", (40, 120, 70)), ("municao", "MUNIÇÃO", RED))):
         pill(d, t, Wd(w), 330 + i * 310, 110, txt, cor)
     label(d, 640, 180, "SEM COMBUSTÍVEL, NENHUMA ESQUADRA VAI LONGE", ramp(t, 0.3), 17, WHITE)
