@@ -816,7 +816,7 @@ def k4(im, d, t, Wd):
     for i in range(3): v2(d, 300 + i * 120, 470, 0.5, 90, chama=0, a=200)
     for i in range(5):
         a_ = Ator(700 + i * 85, 610, 0.85, farda=(150, 140, 120), capacete=False, arma=None, vira=-1)
-        a_.acao(0.2 + i * 0.3, "walk", ate=640 + i * 85 - 150, vel=40); a_.desenhar(d, t)
+        a_.acao(0.2 + i * 0.3, "walk", ate=640 + i * 85 - 150, vel=110); a_.desenhar(d, t)
     tag(d, t, Wd("fabricas"), 640, 150, "FÁBRICAS SUBTERRÂNEAS · TRABALHO FORÇADO", RED)
     label(d, 640, 680, "MAIS MORTES NA FABRICAÇÃO DO QUE NOS ATAQUES", ramp(t, Wd("mais do que")), 18, GOLD)
 

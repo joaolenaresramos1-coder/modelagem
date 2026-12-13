@@ -280,6 +280,22 @@ def fuzil(d, x, y, s=1.0, modelo="ak47", ang=0.0, a=255, vira=1, vivo=True, **o)
     if "luneta" in m: pts["luneta"] = p.T(*m["luneta"])
     return pts
 
+def fuzil_pontos(sx, sy, sg, s, modelo, ang=0.0):
+    """só os pontos (sem desenhar) do fuzil com coronha em (sx, sy) e inclinação 'ang' (graus, + = cano para cima)"""
+    m = MODELOS[modelo]; k = 0.3 * s; g = m["g"]; L = m["L"]
+    c, sn = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    p = _Pen(None, sx + sg * g * k * c, sy - g * k * sn, k, ang, sg, g, 255)
+    hg = g + (L - g) * (0.46 if modelo not in ("aug", "sa80") else 0.55)
+    return p, dict(boca=p.T(L, -2), porta=p.T(m["port"], -6), punho=p.T(g + 2, 26), guarda=p.T(hg, 6), coronha=p.T(0, 12))
+
+def fuzil_pose(d, sx, sy, sg, s, modelo, ang=0.0, a=255):
+    """fuzil apoiado: coronha em (sx, sy), inclinado 'ang' graus (positivo = cano para cima).
+    Devolve pontos de tela: boca, porta (janela de ejeção), punho (mão do gatilho), guarda (mão de apoio), coronha."""
+    p, pts = fuzil_pontos(sx, sy, sg, s, modelo, ang)
+    p.d, p.a = d, a
+    MODELOS[modelo]["fn"](p, {})
+    return pts
+
 def fuzil_mao(d, hx, hy, sg, s, modelo, a=255):
     """desenho na mão do Ator: empunhadura em (hx, hy); devolve a boca do cano"""
     m = MODELOS[modelo]; k = 0.3 * s

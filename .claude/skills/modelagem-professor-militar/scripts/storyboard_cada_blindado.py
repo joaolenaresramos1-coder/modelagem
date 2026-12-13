@@ -111,7 +111,7 @@ def a4(im, d, t, Wd):
         d.polygon(P((x - 240, CHAO - 160 - 200 * k), (x + 230, CHAO - 160 - 200 * k), (x + 250, CHAO), (x - 260, CHAO)), fill=A((120, 110, 90), 255 * (1 - k)))
         label(d, x, CHAO - 90 - 200 * k, "“TANQUE DE ÁGUA”", 1 - k, 26, WHITE)
     for i in range(2):
-        a_ = sold(140 + i * 80, CHAO, 0.7, None, (110, 100, 84), False); a_.acao(0, "walk", ate=220 + i * 80, vel=20); a_.desenhar(d, t)
+        a_ = sold(-120 + i * 80, CHAO, 0.7, None, (110, 100, 84), False); a_.acao(0, "walk", ate=220 + i * 80, vel=120); a_.desenhar(d, t)
     numcard(d, t, Wd("1916"), 260, 150, "1916", "REINO UNIDO · EM SEGREDO", 280)
     tag(d, t, Wd("disfarce"), 820, 150, "O NOME ERA UM DISFARCE", RED)
 
@@ -948,7 +948,7 @@ def k5(im, d, t, Wd):
     else:
         blindado(d, 520, CHAO - 187, 1.1, "mrap", ang=180)
         a_ = sold(420, CHAO, 0.65, None)
-        if t > ts + 0.4: a_.acao(ts + 0.6, "run", ate=160, vel=160).desenhar(d, t)
+        if t > ts + 0.4: a_.acao(ts + 0.6, "run", ate=160, vel=240).desenhar(d, t)
         tag(d, t, ts, 640, 120, "TREINO: SAIR DE CABEÇA PARA BAIXO", (30, 60, 130))
 
 @larga

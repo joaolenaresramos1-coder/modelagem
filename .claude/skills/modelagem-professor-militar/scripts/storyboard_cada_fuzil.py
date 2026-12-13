@@ -202,7 +202,7 @@ def b4(im, d, t, Wd):
     tf = Wd("matou como nunca")
     for i in range(5):
         a_ = sold(60 + i * 60, 640 - (i % 2) * 14, 0.75, "minie", AZUL, False)
-        a_.acao(0, "walk", ate=360 + i * 60, vel=40)
+        a_.acao(0, "walk", ate=360 + i * 60, vel=110)
         if i in (0, 2, 4): a_.acao(tf + 0.5 + i * 0.4, "fall")
         a_.desenhar(d, t)
     d.polygon(P((900, 640), (1280, 640), (1280, 600), (920, 610)), fill=(96, 80, 56, 255))
@@ -292,7 +292,7 @@ def c3(im, d, t, Wd):
 @larga
 def c4(im, d, t, Wd):
     for i in range(3):
-        a_ = sold(-100 + i * 110, 640, 0.9, "mauser", (110, 106, 80), True); a_.acao(0, "walk", ate=560 + i * 110, vel=60); a_.desenhar(d, t)
+        a_ = sold(-100 + i * 110, 640, 0.9, "mauser", (110, 106, 80), True); a_.acao(0, "walk", ate=560 + i * 110, vel=110); a_.desenhar(d, t)
     numcard(d, t, Wd("1908"), 960, 200, "1908", "MAUSER MODELO 1908", 300)
     bandeira(d, 960, 300, None, 90, 60, int(255 * ramp(t, Wd("o brasil"))), br=True)
     label(d, 960, 370, "DÉCADAS NO EXÉRCITO BRASILEIRO", ramp(t, Wd("decadas")), 16, WHITE)
@@ -358,7 +358,7 @@ def d3(im, d, t, Wd):
 def d4(im, d, t, Wd):
     neve(d)
     for i in range(4):
-        a_ = sold(-80 + i * 120, 640, 0.85, "garand", FEB, True); a_.acao(0, "walk", ate=520 + i * 120, vel=55); a_.desenhar(d, t)
+        a_ = sold(-80 + i * 120, 640, 0.85, "garand", FEB, True); a_.acao(0, "walk", ate=520 + i * 120, vel=110); a_.desenhar(d, t)
     tag(d, t, 0.2, 900, 180, "FEB · ITÁLIA", (40, 120, 70))
     bandeira(d, 900, 260, None, 90, 60, int(255 * ramp(t, 0.4)), br=True)
     label(d, 900, 330, "ARMAMENTO AMERICANO", ramp(t, Wd("armamento")), 18, WHITE)
@@ -428,7 +428,7 @@ def e2(im, d, t, Wd):
 @larga
 def e3(im, d, t, Wd):
     tf = Wd("arma do soldado")
-    a_ = sold(380, 640, 1.0, "fal", OLIVE, True); a_.acao(0, "walk", ate=440, vel=30).acao(tf, "aim").acao(tf + 0.8, "fire", tiros=2, cad=0.5); a_.desenhar(d, t)
+    a_ = sold(380, 640, 1.0, "fal", OLIVE, True); a_.acao(0, "walk", ate=440, vel=100).acao(tf, "aim").acao(tf + 0.8, "fire", tiros=2, cad=0.5); a_.desenhar(d, t)
     tag(d, t, Wd("embel"), 900, 200, "FABRICADO PELA IMBEL", (30, 60, 130))
     bandeira(d, 900, 280, None, 90, 60, int(255 * ramp(t, Wd("o brasil"))), br=True)
     label(d, 900, 350, "A ARMA DO SOLDADO POR DÉCADAS", ramp(t, Wd("decadas")), 16, WHITE)
@@ -802,7 +802,7 @@ def j4(im, d, t, Wd):
     label(d, 320, 200, "ATIRADOR DE ELITE: ESCONDIDO, LONGE, POR DIAS", ramp(t, Wd("escondido")), 13, WHITE)
     d.line(P((640, 120), (640, 700)), fill=A(LINE, 200), width=2 * S)
     for i, m in enumerate(("ia2", "dragunov", "ia2")):
-        b = sold(760 + i * 120, 640, 0.65, m, OLIVE, True); b.acao(0, "walk", ate=820 + i * 120, vel=30).acao(Wd("luta junto"), "fire", tiros=2, cad=0.6); b.desenhar(d, t)
+        b = sold(760 + i * 120, 640, 0.65, m, OLIVE, True); b.acao(0, "walk", ate=820 + i * 120, vel=100).acao(Wd("luta junto"), "fire", tiros=2, cad=0.6); b.desenhar(d, t)
     label(d, 960, 200, "DESIGNADO: JUNTO COM O GRUPO", ramp(t, Wd("anda junto")), 13, GOLD)
     tag(d, t, tn, 640, 120, "NÃO É O ATIRADOR DE ELITE", RED)
 
@@ -942,7 +942,7 @@ def l4(im, d, t, Wd):
 @larga
 def l5(im, d, t, Wd):
     tp = Wd("mais pesadas")
-    a_ = sold(400, 640, 1.0, "xm7", OLIVE, True); a_.acao(0, "walk", ate=520, vel=25 if t > tp else 60); a_.desenhar(d, t)
+    a_ = sold(400, 640, 1.0, "xm7", OLIVE, True); a_.acao(0, "walk", ate=520, vel=100); a_.desenhar(d, t)
     for i in range(int(9 * ramp(t, Wd("menos tiros"), 0.8))): cartucho(d, 840 + i * 34, 340, 1.5, "556", a=150)
     for i in range(int(6 * ramp(t, Wd("menos tiros"), 0.8))): cartucho(d, 840 + i * 34, 500, 1.5, "68")
     label(d, 1000, 356, "ANTES", ramp(t, Wd("menos tiros")), 13, GREY); label(d, 1000, 516, "AGORA", ramp(t, Wd("menos tiros")), 13, GOLD)
