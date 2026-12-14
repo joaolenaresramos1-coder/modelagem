@@ -25,6 +25,7 @@ import math
 from kit import *
 
 AVISOS = []                       # avisos de movimento estranho (lidos por checar_cenas.py)
+PES = None                        # checar_cenas.py liga (lista) para conferir o que há embaixo dos pés: água/céu = erro de física
 PASSADA = {"walk": 150.0, "run": 270.0}   # px por ciclo completo (2 passos) em s=1
 VEL_PADRAO = {"walk": 140.0, "run": 320.0}
 VEL_MIN = {"walk": 70.0, "run": 180.0}
@@ -218,6 +219,7 @@ class Ator:
     def desenhar(self, d, t):
         x, pose, lado, tiros, arr, mov = self.estado(t)
         s = self.s; y = self.y
+        if PES is not None and self.a > 60: PES.append((x, y, s))
         focus(-1, x, y - 110 * s, 220 * s, 240 * s)
         deit = pose.get("deit", 0) > 0.5
         if self.a > 60: sombra_chao(d, x - (lado * 50 * s if deit else 0), y + 2 * s, (90 if not deit else 260) * s, 10 * s, 60 * self.a / 255)

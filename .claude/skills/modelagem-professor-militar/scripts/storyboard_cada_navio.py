@@ -90,6 +90,15 @@ def mercante(d, x, y, s=1.0, vira=1, a=255, cor=(160, 60, 50), anda=0.0):
     if anda: esteira_navio(d, (x + vira * 210 * s, y), (x - vira * 200 * s, y), y, s, vira, anda)
     return r
 
+def cais_concreto(d, x0, x1, y, a=255):
+    """cais em primeiro plano (do y até o fim da tela), com borda, defensas e cabeços de amarração"""
+    d.rectangle(P((x0, y), (x1, 720)), fill=A((128, 126, 120), a))
+    d.rectangle(P((x0, y), (x1, y + 10)), fill=A((160, 158, 150), a))
+    d.rectangle(P((x1 - 14, y), (x1, 720)), fill=A((96, 94, 90), a))
+    for xx in range(int(x0) + 60, int(x1) - 30, 180):
+        d.rounded_rectangle(P((xx - 10, y - 16), (xx + 10, y + 2)), 4 * S, fill=A((50, 52, 56), a))
+        d.rectangle(P((xx - 18, y + 20), (xx + 18, y + 44)), fill=A((40, 40, 42), a))
+
 def plataforma(d, x, y, s=1.0, a=255, fundo=None):
     c = (196, 170, 70); e = (80, 84, 90)
     for dx in (-70, 70):
@@ -846,6 +855,7 @@ def j2(im, d, t, Wd):
     arrow(d, t, Wd("reino unido") + 0.3, 200, 200, 290, 200)
     flag(d, 350, 200, "br", 80, 54, int(255 * ramp(t, Wd("reino unido") + 0.6)))
     tag(d, t, Wd("capitania"), 1060, 200, "NAVIO CAPITÂNIA", (30, 60, 130))
+    cais_concreto(d, 0, 760, 650)                       # os fuzileiros andam no cais, nunca em cima da água
     for i in range(5):
         f = fuzileiro(-60 - i * 50, 690, 0.48); f.acao(tf, "walk", ate=280 + i * 80, vel=150); f.desenhar(d, t)
     label(d, 640, 690, "FUZILEIROS NAVAIS", ramp(t, tf + 0.5), 16, GOLD)

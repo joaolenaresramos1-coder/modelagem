@@ -5,7 +5,8 @@ Rotor girando (desenhado fora da camada de ilustração, com borrão de moviment
 Modelos: apache, sabre (Mi-35/AH-2), blackhawk, seahawk, pavehawk, chinook, mi26, caracal, kiowa, fennec, huey,
          ka52, osprey (nacela=0 helicóptero .. 90 avião), firescout, x2, valor.
 Opções: canhao (graus, só apache/sabre), portas 0..1, rampa 0..1 (chinook/mi26), cruz (cruz vermelha), sonda (vara de REVO),
-        dobra 0..1 (seahawk: pás e cauda dobradas), num (texto na cauda), cor.
+        dobra 0..1 (seahawk: pás e cauda dobradas), num (texto na cauda), cor,
+        sem_rotor=True (não desenha pás: pás arrancadas / fora de cena).
 Devolve pontos de tela: nariz, cauda, cubo, rotor_cauda, porta, gancho (carga), guincho, canhao (boca), trilho (míssil),
         sonda, rampa, base (esqui/roda)."""
 import math
@@ -327,6 +328,15 @@ def _rotor_prop(d, hub, R, nac, ang, vira, fase, s, a, gira):
         t = fase + k * 2 * math.pi / 3; L = R * s * math.cos(t)
         d.line(P((hx, hy), (hx + ux * L, hy + uy * L)), fill=A((36, 38, 40), a), width=max(1, int(3 * s * S)))
 
+def _pas_dobradas(d, hub, R, dob, ang, vira, s, a):
+    """pás do rotor girando para trás até ficarem paralelas à cauda (dob 0..1)"""
+    hx, hy = hub; ux, uy = vira * math.cos(math.radians(ang)), -math.sin(math.radians(ang))
+    for k in range(4):
+        th = math.radians(k * 90 + (180 + (k - 1.5) * 5 - k * 90) * min(1.0, dob))
+        L = R * s * math.cos(th); z = 4 * s * math.sin(th)
+        d.line(P((hx, hy), (hx + ux * L, hy + uy * L - z)), fill=A((36, 38, 40), a), width=max(1, int(4.2 * s * S)))
+    d.ellipse(P((hx - 5 * s, hy - 4 * s), (hx + 5 * s, hy + 4 * s)), fill=A((60, 62, 64), a))
+
 def heli(d, x, y, s=1.0, modelo="blackhawk", vira=1, a=255, ang=0.0, rotor=1.0, cor=None, dano=0.0, **kw):
     """helicóptero detalhado; (x,y) = centro da fuselagem. Devolve pontos de tela (ver docstring do módulo)."""
     T = NOW[0]
@@ -345,13 +355,19 @@ def heli(d, x, y, s=1.0, modelo="blackhawk", vira=1, a=255, ang=0.0, rotor=1.0, 
         return out
     out = ilustrar(d, box, desenha, luz=0.18, sujeira=0.14 if a > 200 else 0, lama=(70, 66, 56))
     gira = max(0.0, min(1.0, rotor)); fase = T * 2 * math.pi * 3.1 * gira + x * 0.01
-    if modelo in ("osprey", "valor"):
+    dob = out.get("dobra", 0.0) or 0.0
+    if kw.get("sem_rotor"):
+        pass
+    elif dob > 0.02:
+        _pas_dobradas(d, out["cubo"], out["R"], dob, ang, vira, s, a)
+        if "rotor_cauda" in out: _rotor_cauda(d, out["rotor_cauda"], out["rc_r"], 0.4, s, a, 0)
+    elif modelo in ("osprey", "valor"):
         _rotor_prop(d, out["cubo"], out["R"], out["nacela"], ang, vira, fase, s, a, gira)
     else:
         _rotor_principal(d, out["cubo"], out["R"], out["pas"], fase, ang, vira, s, a, gira)
         if "cubo2" in out: _rotor_principal(d, out["cubo2"], out["R"], out["pas"], -fase + 0.5, ang, vira, s, a, gira)
         if "rotor_cauda" in out: _rotor_cauda(d, out["rotor_cauda"], out["rc_r"], fase, s, a, gira)
-    if "helice" in out: _rotor_cauda(d, out["helice"], 18, fase, s, a, gira)
+    if "helice" in out and not kw.get("sem_rotor"): _rotor_cauda(d, out["helice"], 18, fase, s, a, gira)
     if dano > 0:
         tx, ty = out["cubo"]
         for i in range(4): smoke(d, tx - vira * (30 * i) * s - (T * 30 % 30), ty - (10 + 40 * i) * s, (26 + 14 * i) * s, int(170 * dano), seed=i, col=(56, 56, 60))
