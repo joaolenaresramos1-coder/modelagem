@@ -7,7 +7,7 @@ Cada Tipo de Helicóptero Militar Explicado em 10 Minutos
 - Por Que o Canhão do Apache Obedece ao Capacete? Cada Helicóptero Militar
 - 12 Helicópteros Militares e o Que Cada Um Faz
 
-*(O número de minutos do título é ajustado pela duração real do áudio.)*
+Duração final do vídeo: 10:27 (narração de 10:23 + encerramento). O "10 Minutos" do título vale.
 
 ---
 
@@ -15,19 +15,19 @@ Cada Tipo de Helicóptero Militar Explicado em 10 Minutos
 
 Qual a diferença entre um Apache, um Black Hawk e um Chinook? Neste vídeo, o Explicação Militar explica os 12 tipos de helicóptero militar, do helicóptero de ataque ao de alta velocidade: por que o canhão do Apache segue o capacete do atirador, como um Mi-26 carregou um Chinook pendurado, como o Seahawk pousa num navio em mar agitado, por que o Ka-52 arranca as próprias pás antes de ejetar os pilotos e o que as Forças Armadas do Brasil usam: Black Hawk, Caracal, Seahawk, Fennec, AH-2 Sabre e o lendário Huey.
 
-⏱️ Capítulos (tempos ajustados depois da narração final)
+⏱️ Capítulos
 0:00 Helicóptero de ataque
-Helicóptero utilitário
-Transporte pesado
-Helicóptero naval
-Reconhecimento
-Busca e salvamento
-Operações especiais
-Evacuação médica
-Rotor coaxial
-Convertiplano
-Não tripulado
-Alta velocidade
+1:01 Helicóptero utilitário
+1:53 Transporte pesado
+2:55 Helicóptero naval
+3:43 Reconhecimento
+4:33 Busca e salvamento
+5:35 Operações especiais
+6:24 Evacuação médica
+7:14 Rotor coaxial
+8:02 Convertiplano
+8:40 Não tripulado
+9:24 Alta velocidade
 
 💬 Qual helicóptero das Forças Armadas do Brasil você quer ver num vídeo só dele: o Black Hawk, o Caracal ou o Seahawk? Deixa nos comentários!
 
