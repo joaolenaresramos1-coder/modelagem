@@ -859,6 +859,10 @@ def k4(im, d, t, Wd):
 @larga
 def k5(im, d, t, Wd):
     t0 = Wd("2017"); dur = 10.0
+    # chão: encosta do atirador e morro do alvo (ninguém deita no céu)
+    d.polygon(P((0, 522), (250, 522), (330, 600), (360, 720), (0, 720)), fill=(104, 92, 70, 255))
+    d.polygon(P((0, 522), (250, 522), (262, 530), (0, 530)), fill=(128, 114, 86, 255))
+    d.polygon(P((1060, 560), (1150, 520), (1280, 512), (1280, 720), (1020, 720)), fill=(96, 86, 66, 255))
     a_ = sold(110, 520, 0.6, "barrett", KHAKI, True); a_.acao(0, "prone").acao(t0, "fire", tiros=1); a_.desenhar(d, t)
     alvo(d, 1200, 500, 14)
     for i in range(0, 1100, 160): d.line(P((120 + i, 560), (120 + i, 572)), fill=A(LINE, 200), width=2 * S)
