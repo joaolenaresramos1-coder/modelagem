@@ -648,7 +648,7 @@ def e5(im, d, t, Wd):
 def f1(im, d, t, Wd):
     tp = Wd("piloto cai"); tn = Wd("um navio afundra"); tq = Wd("quem vai buscar")
     if t < tn:
-        x, y, an = fly(d, t, 0, 2.2, (-200, 160), (700, 220), "f5", 0.5, chama=1) if t < 2.2 else (700, 220, 0)
+        x, y, an = fly(d, t, 0, 2.2, (150, 160), (700, 220), "f5", 0.5, chama=1) if t < 2.2 else (700, 220, 0)
         if t > 2.2:
             explosao(d, t, 2.2, 700, 220, 60)
             pyy = 220 + 70 * (t - 2.4)
@@ -837,7 +837,7 @@ def h2(im, d, t, Wd):
     tv = Wd("guerra do vietna"); ts = Wd("sigla antiga"); tp = Wd("pronunciavam huey")
     arvores(d, -20, 1300, 600, 1.0, seed=13, cor=(54, 84, 50))
     for i in range(3):
-        voa(d, t, [(0, -300 - i * 200, 220 + i * 60), (7, 1500 - i * 200, 230 + i * 50)], "huey", 0.6 - i * 0.07, cruz=(i == 0), portas=1)
+        voa(d, t, [(0, 420 - i * 230, 220 + i * 60), (9, 1500 - i * 230, 230 + i * 50)], "huey", 0.6 - i * 0.07, cruz=(i == 0), portas=1)
     numcard(d, t, tv, 240, 160, "VIETNÃ", "1955–1975", 220)
     if t > ts:
         k = ramp(t, ts, 0.5)
@@ -855,6 +855,7 @@ def h3(im, d, t, Wd):
     numcard(d, t, td, 640, 110, "DÉCADAS", "UH-1H NA FORÇA AÉREA", 280)
     label(d, 640, 180, "RESGATES E MISSÕES NA AMAZÔNIA", ramp(t, ta), 18, GOLD)
 
+@larga
 def h4(im, d, t, Wd):
     tm = Wd("muitas horas"); tv = Wd("no vietna com helicoptero"); t1 = Wd("menos de uma hora"); to = Wd("a hora de ouro"); tg = Wd("mais gente sobrevive")
     label(d, 330, 150, "2ª GUERRA", ramp(t, 0.1), 26, WHITE)
@@ -887,6 +888,7 @@ def h5(im, d, t, Wd):
     bigtext(d, t, to, 640, 660, "A HORA DE OURO", 40)
 
 # =============== 09 ROTOR COAXIAL ===============
+@larga
 def i1(im, d, t, Wd):
     tc = Wd("na calda"); tg = Wd("giraria junto")
     if t < tg:
@@ -981,7 +983,7 @@ def j1(im, d, t, Wd):
 def j2(im, d, t, Wd):
     td = Wd("o dobro da velocidade"); tl = Wd("fuzileiros muito mais longe")
     t0 = 0.3
-    xo = -200 + 360 * max(0, t - t0); xb = -200 + 180 * max(0, t - t0)
+    xo = 120 + 300 * max(0, t - t0); xb = 120 + 150 * max(0, t - t0)
     heli(d, min(xo, 1500), 220 + 3 * math.sin(NOW[0] * 2), 0.6, "osprey", nacela=90)
     heli(d, min(xb, 1500), 420 + 3 * math.sin(NOW[0] * 2), 0.55, "blackhawk")
     label(d, 640, 80, "MV-22 OSPREY · EUA", ramp(t, 0.1), 18, GOLD)
@@ -1012,13 +1014,14 @@ def osprey_topo(d, cx, cy, s, giro_, dobra, a=255):
             R = 120 * s * (1 - 0.15 * dobra)
             d.line(P((nx, ny), (nx + R * math.cos(an), ny + R * math.sin(an))), fill=A((40, 42, 44), a), width=max(1, int(5 * s * S)))
 
+@larga
 def j3(im, d, t, Wd):
     ta = Wd("a asa inteira gira"); tde = Wd("deitada em cima"); th = Wd("helices dobradas")
     dob = ramp(t, 0.3, 1.8)
     g = ramp(t, ta, 2.4)
     d.rounded_rectangle(P((300, 230), (980, 500)), 10 * S, outline=(255, 220, 120, int(200 * ramp(t, tde))), width=3 * S)
     label(d, 640, 210, "ESPAÇO NO NAVIO", ramp(t, tde), 15, GOLD)
-    osprey_topo(d, 640, 365, 1.25, g, dob)
+    osprey_topo(d, 640, 365, 0.85, g, dob)
     label(d, 640, 90, "VISTO DE CIMA", ramp(t, 0.1), 18, WHITE)
     tag(d, t, ta, 640, 620, "A ASA INTEIRA GIRA", (30, 60, 130))
     if t > th: check(d, t, th + 0.6, 1060, 360, 30); label(d, 1060, 420, "CABE!", ramp(t, th + 0.6), 20, GOLD)
@@ -1112,8 +1115,8 @@ def k4(im, d, t, Wd):
 @larga
 def l1(im, d, t, Wd):
     t3 = Wd("300 km por hora")
-    x = -200 + 260 * t
-    heli(d, x % 1700 - 200, 330 + 3 * math.sin(NOW[0] * 2), 0.9, "blackhawk", ang=-10)
+    x = 100 + 220 * t
+    heli(d, (x + 200) % 1700 - 200, 330 + 3 * math.sin(NOW[0] * 2), 0.9, "blackhawk", ang=-10)
     for i in range(10):
         yy = 200 + i * 40; xx = (1400 - (t * 900 + i * 170) % 1500)
         d.line(P((xx, yy), (xx + 80, yy)), fill=(255, 255, 255, 60), width=2 * S)
@@ -1122,6 +1125,7 @@ def l1(im, d, t, Wd):
     label(d, 640, 560, "%d KM/H" % int(300 * v), 1, 22, GOLD)
     tag(d, t, t3, 640, 90, "DIFICILMENTE PASSA DE 300 KM/H", RED)
 
+@larga
 def l2(im, d, t, Wd):
     tt = Wd("para tras perde"); tb = Wd("o helicoptero tomba")
     if t < tb:

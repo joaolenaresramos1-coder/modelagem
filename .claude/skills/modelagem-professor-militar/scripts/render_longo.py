@@ -324,7 +324,7 @@ def main():
     if a.preview:
         times = []
         for s in segs:
-            if s["kind"] == "cena": times.append(s["start"] + 0.85 * (s["end"] - s["start"]))
+            if s["kind"] == "cena": times.append(s["start"] + float(os.environ.get("PREVIEW_FRAC", "0.85")) * (s["end"] - s["start"]))   # PREVIEW_FRAC=0.05 confere o começo das cenas
         pg = int(os.environ.get("PREVIEW_PAG", "0"))   # PREVIEW_PAG=1 mostra as cenas 60 em diante
         times = ([segs[0]["start"] + 0.6] + times)[pg * 60:(pg + 1) * 60]
         tiles = [frame_at(T) for T in times]
