@@ -1,0 +1,21 @@
+"""TTS do Gemini (Google AI Studio). Uso: python3 tts_gemini.py texto.txt saida.wav [voz] [modelo] [estilo]"""
+import sys, json, base64, wave, urllib.request
+txt = open(sys.argv[1], encoding="utf-8").read().strip()
+out = sys.argv[2]; voz = sys.argv[3] if len(sys.argv) > 3 else "Brio"
+modelo = sys.argv[4] if len(sys.argv) > 4 else "gemini-3.8-flash-tts"
+estilo = sys.argv[5] if len(sys.argv) > 5 else ""
+body = {"contents": [{"parts": [{"text": (estilo + "\n\n" + txt) if estilo else txt}]}],
+        "generationConfig": {"responseModalities": ["AUDIO"],
+                             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voz}}}}}
+req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
+                             data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": "dummy"})
+try: r = json.load(urllib.request.urlopen(req, timeout=600))
+except urllib.error.HTTPError as e: print("ERRO", e.code, e.read().decode()[:1500]); sys.exit(1)
+part = r["candidates"][0]["content"]["parts"][0]["inlineData"]
+pcm = base64.b64decode(part["data"]); rate = 24000
+if pcm[:4] == b"RIFF":      # a API já devolveu um WAV completo
+    import io
+    wi = wave.open(io.BytesIO(pcm)); rate = wi.getframerate(); pcm = wi.readframes(wi.getnframes())
+if "rate=" in part.get("mimeType", ""): rate = int(part["mimeType"].split("rate=")[1].split(";")[0])
+w = wave.open(out, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(pcm); w.close()
+print("ok", out, round(len(pcm) / 2 / rate, 2), "s", part.get("mimeType"))

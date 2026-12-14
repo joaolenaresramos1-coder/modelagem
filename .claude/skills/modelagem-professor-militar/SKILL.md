@@ -73,6 +73,7 @@ Meta por cena: **pelo menos 1 ação de personagem ou objeto a cada frase**, al�
 
 ### 4. Narração (voz)
 - Edge TTS, voz `pt-BR-AntonioNeural`, `rate=+10%`, `pitch=-3Hz` (soa próxima da do canal).
+- **Voz do canal (Gemini TTS, voz `Brio`)**: `python3 scripts/narrar_gemini.py roteiros/<tema>_narracao.txt <pasta>` gera a narração pela API do Google AI Studio (chave já salva no ambiente; o proxy injeta `x-goog-api-key`). Gera um bloco por item (o TTS longo repete trechos), confere cada bloco com o whisper, junta com pausas e normaliza (-16 LUFS). Não ponha instrução de estilo no texto: ela é lida em voz alta. Uma frase avulsa: `scripts/tts_gemini.py texto.txt saida.wav Brio`. Depois transcreva o `narr.wav` em 16 kHz para o `words.json`.
 - `scripts/tts.py` gera o MP3 **e os tempos de cada palavra** (`.words.json`) — é isso que permite sincronizar a animação com a fala.
 - No container com proxy, o script já força o certificado `/root/.ccr/ca-bundle.crt`.
 
