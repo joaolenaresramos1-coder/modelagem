@@ -1,5 +1,29 @@
 # Modelo QUADRO BRANCO (padrão atual do canal)
 
+> **Versão DINÂMICA (pedido do dono do canal: "muito monótono, não prende").** Mantém o visual de quadro branco da referência, mas:
+> - **Ritmo:** um elemento a cada ~1 s e uma página a cada 3–5 s. A referência usa 1,5 s e 8 s.
+> - **Câmera viva:** empurra devagar a cada página e dá um "soco" de zoom (`foco`) nos números, nas revelações e nos carimbos. A tela treme (`tremor`) nas explosões e nos carimbos.
+> - **Transição em chicote** entre as páginas: deslizam para o lado com desfoque de movimento e um whoosh.
+> - **Ação de verdade** (`quadro_acao.py`):
+>   - soldados entrando a pé sobre a linha de chão;
+>   - paraquedistas pendurados embaixo do velame, balançando na tempestade;
+>   - jipe chegando com poeira;
+>   - aviões explodindo em sequência e ficando em chamas;
+>   - contadores que rodam (0 → 55, 55 → 20) e uma grade de 55 cabeças em que 35 viram X;
+>   - carimbos ("MENTIRA", "FARSA") e texto que se digita;
+>   - algo que "nunca existiu" sumindo num puf;
+>   - setas pulando.
+> - **Fotos REAIS de domínio público** (Wikimedia Commons, `fotos_commons.py`): preto e branco, com zoom lento dentro da moldura. O crédito vai na descrição.
+> - **Áudio** (`sons.py`, tudo gerado por código, sem direitos de terceiros):
+>   - efeitos para cada entrada: pop, tum, whoosh, risco, carimbo, boom, motor, vento, contagem, digitação, clique;
+>   - trilha tensa e discreta (volume `TRILHA`), que abaixa sozinha quando a voz fala.
+> - **Narração com conexão:**
+>   - roteiro começa por um GANCHO e fala com "você";
+>   - prompt de estilo da voz em `roteiros/estilo_voz_aistudio.txt` (vai no bloco DIRECTOR'S NOTES do `tts_gemini.py`, ou na aba Style do AI Studio);
+>   - pausas apertadas na edição com `apertar_pausas.py` (a referência tem 6 % de silêncio; o TTS sai com 25–30 %).
+>   - A referência fala a ~175 palavras/min, com voz de tom médio por volta de 230 Hz (feminina).
+> - Exemplo completo: `scripts/storyboard_previa_sas.py`.
+
 Análise quadro a quadro do vídeo de referência "Cada Tipo de Faca Explicado em 22 Minutos" (22:40, 1280x720, 24 fps).
 O canal passa a produzir neste formato. Motor: `scripts/quadro.py` + `scripts/render_quadro.py`.
 Exemplo completo: `scripts/storyboard_tropas_especiais.py` (prévia "Cada tipo de tropa especial").
@@ -66,12 +90,16 @@ Exemplo completo: `scripts/storyboard_tropas_especiais.py` (prévia "Cada tipo d
 
 ## 5. Como montar um vídeo
 
-1. Escreva a narração em `roteiros/<tema>_narracao.txt`, com um bloco por item e linha em branco entre os blocos.
-2. Gere a voz:
+1. Escreva a narração em `roteiros/<tema>_narracao.txt`, com um bloco por item e linha em branco entre os blocos. Comece com um gancho de 3 frases curtas.
+2. Gere a voz com o estilo:
    ```
-   narrar_gemini.py roteiros/<tema>_narracao.txt <pasta>
+   narrar_gemini.py roteiros/<tema>_narracao.txt <pasta> Brio gemini-3.8-flash-tts roteiros/estilo_voz_aistudio.txt
    ```
-   (voz Brio). Converta para 16 kHz e rode `tr_words.py`.
+3. Aperte as pausas:
+   ```
+   apertar_pausas.py narr.wav narr_apertada.wav 0.3 0.22
+   ```
+   Depois converta para 16 kHz e rode `tr_words.py` NO ÁUDIO APERTADO.
 3. Storyboard `storyboard_<tema>.py`:
    - `ITENS` com `titulo`, `apelido`, `inicio` e `icone`;
    - `paginas` = listas de `(frase-gatilho, lambda: elemento, {x, y, anim, dt})`;

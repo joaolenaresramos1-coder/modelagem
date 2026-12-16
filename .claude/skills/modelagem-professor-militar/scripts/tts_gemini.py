@@ -1,10 +1,13 @@
-"""TTS do Gemini (Google AI Studio). Uso: python3 tts_gemini.py texto.txt saida.wav [voz] [modelo] [estilo]"""
+"""TTS do Gemini (Google AI Studio). Uso: python3 tts_gemini.py texto.txt saida.wav [voz] [modelo] [estilo.txt|texto]
+O estilo vai num bloco "DIRECTOR'S NOTES" separado do "TRANSCRIPT" (o modelo só fala o transcript).
+O mesmo texto de estilo pode ser colado na aba Style do AI Studio."""
 import sys, json, base64, wave, urllib.request
 txt = open(sys.argv[1], encoding="utf-8").read().strip()
 out = sys.argv[2]; voz = sys.argv[3] if len(sys.argv) > 3 else "Brio"
 modelo = sys.argv[4] if len(sys.argv) > 4 else "gemini-3.8-flash-tts"
 estilo = sys.argv[5] if len(sys.argv) > 5 else ""
-body = {"contents": [{"parts": [{"text": (estilo + "\n\n" + txt) if estilo else txt}]}],
+if estilo and __import__("os").path.isfile(estilo): estilo = open(estilo, encoding="utf-8").read().strip()
+body = {"contents": [{"parts": [{"text": (f"### DIRECTOR'S NOTES\n{estilo}\n\n#### TRANSCRIPT\n{txt}") if estilo else txt}]}],
         "generationConfig": {"responseModalities": ["AUDIO"],
                              "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voz}}}}}
 req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",

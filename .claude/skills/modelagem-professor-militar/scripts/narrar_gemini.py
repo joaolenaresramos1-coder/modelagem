@@ -1,5 +1,5 @@
 """Gera a narração inteira com o TTS do Gemini (Google AI Studio), em partes, e confere cada parte.
-Uso: python3 narrar_gemini.py roteiros/<tema>_narracao.txt <pasta_saida> [voz=Brio] [modelo=gemini-3.8-flash-tts]
+Uso: python3 narrar_gemini.py roteiros/<tema>_narracao.txt <pasta_saida> [voz=Brio] [modelo=gemini-3.8-flash-tts] [estilo.txt]
 - divide o roteiro nos blocos separados por linha em branco (um item por bloco) -> o TTS não repete nem pula trechos longos;
 - respeita o limite do plano gratuito (tenta de novo após 30 s);
 - transcreve cada parte com faster-whisper e compara com o texto (ratio < 0.85 = gera de novo);
@@ -11,6 +11,7 @@ import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__))
 rot, pasta = sys.argv[1], sys.argv[2]
 voz = sys.argv[3] if len(sys.argv) > 3 else "Brio"; modelo = sys.argv[4] if len(sys.argv) > 4 else "gemini-3.8-flash-tts"
+estilo = sys.argv[5] if len(sys.argv) > 5 else ""
 os.makedirs(pasta, exist_ok=True)
 blocos = [b.strip() for b in re.split(r"\n\s*\n", open(rot, encoding="utf-8").read()) if b.strip()]
 
@@ -30,7 +31,7 @@ for i, b in enumerate(blocos):
     txt, wav = f"{pasta}/{i:02d}.txt", f"{pasta}/{i:02d}.wav"
     open(txt, "w", encoding="utf-8").write(b)
     for tent in range(8):
-        r = subprocess.run(["python3", f"{AQUI}/tts_gemini.py", txt, wav, voz, modelo], capture_output=True, text=True)
+        r = subprocess.run(["python3", f"{AQUI}/tts_gemini.py", txt, wav, voz, modelo] + ([estilo] if estilo else []), capture_output=True, text=True)
         if r.returncode != 0: print(f"{i:02d} erro da API, esperando 30 s"); time.sleep(30); continue
         ratio = difflib.SequenceMatcher(None, norm(b), norm(ouvir(wav))).ratio()
         print(f"{i:02d} {r.stdout.strip()} conferência={ratio:.2f}", flush=True)

@@ -120,7 +120,7 @@ def etiqueta(txt, sz=30, ang=3.0, rot=None):
 
 def com_rotulo(sp, txt, acima=None, gap=14, sz=22):
     """junta um rótulo em itálico embaixo (e/ou em cima) de um sprite pronto"""
-    p = Pen(sp.w + 700, sp.h + 260, None, None)
+    p = Pen(sp.w * 2 + 700, sp.h * 2 + 260, None, None)
     p.paste(sp, 0, 0)
     if txt: p.rotulo(txt, gap, sz)
     if acima: p.rotulo(acima, gap, sz, acima=True)
@@ -186,12 +186,24 @@ def _rosto(p, hx, hy, r, expr, olhos_y=None):
     elif expr == "bravo": p.line([(hx - 11, my + 2), (hx + 11, my - 1)], 2.6)
     else: p.line([(hx - 11, my), (hx + 11, my)], 2.6)
 
-def _corpo(p, x, s, chapeu, cor, expr, pose, sign=None, segura=None, vira=1, olhar=0):
-    r = 46 * s; hx, hy = x, -228 * s
-    neck, hip = -182 * s, -96 * s; sh = -158 * s
+def _corpo(p, x, s, chapeu, cor, expr, pose, sign=None, segura=None, vira=1, olhar=0, fase=None):
+    """fase != None: andando (pernas e braços alternam; o corpo sobe e desce um pouco)"""
+    r = 46 * s; bob = 0.0 if fase is None else -4 * s * abs(math.sin(fase))
+    hx, hy = x, -228 * s + bob
+    neck, hip = -182 * s + bob, -96 * s + bob; sh = -158 * s + bob
     p.line([(x, neck), (x, hip)], 3 * s)
-    p.line([(x, hip), (x - 28 * s, 0)], 3 * s); p.line([(x, hip), (x + 28 * s, 0)], 3 * s)
+    if fase is None:
+        p.line([(x, hip), (x - 28 * s, 0)], 3 * s); p.line([(x, hip), (x + 28 * s, 0)], 3 * s)
+    else:
+        sw = math.sin(fase)
+        for k in (1, -1):
+            fx = x + k * 30 * s * sw; fy = -max(0.0, k * math.cos(fase)) * 12 * s
+            p.line([(x, hip), (x + k * 8 * s * sw, hip * 0.5 + fy * 0.3), (fx, fy)], 3 * s)
     hand_r = None
+    if pose == "anda" and fase is not None:
+        sw = math.sin(fase)
+        p.line([(x, sh), (x - 26 * s * sw, -96 * s + bob)], 3 * s); p.line([(x, sh), (x + 26 * s * sw, -96 * s + bob)], 3 * s)
+        pose = "_ok"
     if pose == "placa":
         p.line([(x, sh), (x - 34 * s, -92 * s)], 3 * s); hand_r = (x + 56 * vira * s, -136 * s)
         p.line([(x, sh), hand_r], 3 * s)
@@ -358,6 +370,8 @@ def bandeira(pais, rot=None, w=150, h=96):
     elif pais == "paquistao":
         d.rectangle([0, 0, W2, H2], fill=(20, 100, 50)); d.rectangle([0, 0, W2 * 0.25, H2], fill=(255, 255, 255))
         d.ellipse([W2 * 0.42, H2 * 0.2, W2 * 0.78, H2 * 0.8], fill=(255, 255, 255)); d.ellipse([W2 * 0.48, H2 * 0.16, W2 * 0.82, H2 * 0.72], fill=(20, 100, 50))
+    elif pais == "franca":
+        for i, c in enumerate(((30, 50, 140), (255, 255, 255), (210, 30, 40))): d.rectangle([i * W2 / 3, 0, (i + 1) * W2 / 3, H2], fill=c)
     elif pais == "urss":
         d.rectangle([0, 0, W2, H2], fill=(200, 30, 30))
         cx, cy, r = W2 * 0.16, H2 * 0.2, H2 * 0.09
@@ -430,14 +444,22 @@ def predio(rot=None, bandeira_cor=((35, 160, 70), (255, 255, 255), (210, 30, 40)
     s = p.sprite("icone", "cai")
     return com_rotulo(s, rot) if rot else s
 
-def paraquedista(cor=(214, 160, 90), rot=None):
-    p = Pen(400, 500)
-    p.chord(0, -80, 110, 64, 180, 360, cor); p.arc(0, -80, 110, 64, 180, 360, 2.5)
-    for i in range(5): x = -110 + i * 55; p.line([(x, -80), (0, 30)], 1.4, (90, 90, 90))
-    p.line([(-110, -80), (110, -80)], 2.5)
-    _corpo(p, 0, 0.45, "capacete", None, "serio", "comemora")
-    s = p.sprite("icone", "cai")
-    return com_rotulo(s, rot) if rot else s
+def paraquedista(cor=(214, 160, 90), rot=None, expr="serio", s=0.45):
+    """paraquedista PENDURADO embaixo do velame: o velame fica bem acima da cabeça e as linhas descem até as mãos.
+    Âncora = pés da pessoa."""
+    p = Pen(420, 620, 210, 560)
+    hy = -286 * s                       # altura das mãos (braços erguidos)
+    cy = hy - 120 * s / 0.45            # borda do velame, bem acima da cabeça
+    rx, ry = 120 * s / 0.45, 74 * s / 0.45
+    for k in range(7):
+        x = -rx + k * rx / 3
+        p.line([(x, cy), (-30 * s if x < 0 else 30 * s, hy)], 1.3, (90, 90, 90), cap=False)
+    p.chord(0, cy, rx, ry, 180, 360, cor); p.arc(0, cy, rx, ry, 180, 360, 2.5)
+    for k in (-1, 1): p.arc(0, cy, rx * 0.45, ry, 180, 360, 1.4, tuple(v * 8 // 10 for v in cor))
+    p.line([(-rx, cy), (rx, cy)], 2.5)
+    _corpo(p, 0, s, "capacete", None, expr, "levanta")
+    sp = p.sprite("icone", "cai")
+    return com_rotulo(sp, rot) if rot else sp
 
 def aviao(fogo=False, rot=None, s=1.0):
     """avião de hélice da 2ª Guerra, de perfil (alvo no chão)"""

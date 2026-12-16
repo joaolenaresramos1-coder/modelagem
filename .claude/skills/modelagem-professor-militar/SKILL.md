@@ -9,7 +9,7 @@ description: Modelar vídeos no formato do canal "Professor Militar" (vídeos-li
 > - página off-white, câmera parada, cabeçalho fixo por item;
 > - um elemento novo a cada ~1,5 s, que entra com um movimento curto e depois fica parado;
 > - página limpa a cada ~8 s;
-> - só narração, sem música.
+> - VERSÃO DINÂMICA (padrão a partir da prévia do SAS): câmera viva, chicote entre páginas, elementos com ação (`quadro_acao.py`), fotos reais de domínio público (`fotos_commons.py`), efeitos e trilha (`sons.py`), voz com prompt de estilo e pausas apertadas (`apertar_pausas.py`).
 >
 > Motor: `scripts/quadro.py` + `scripts/render_quadro.py`, sempre com `--check` dando erros 0 e avisos 0. Exemplo: `scripts/storyboard_tropas_especiais.py`. O fluxo antigo, azul-marinho com câmera (`render_longo.py`), continua disponível só para os vídeos já feitos nele.
 
