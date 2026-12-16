@@ -11,6 +11,11 @@ description: Modelar vídeos no formato do canal "Professor Militar" (vídeos-li
 > - página limpa a cada ~8 s;
 > - VERSÃO DINÂMICA (padrão a partir da prévia do SAS): câmera viva, chicote entre páginas, elementos com ação (`quadro_acao.py`), fotos reais de domínio público (`fotos_commons.py`), efeitos e trilha (`sons.py`), voz com prompt de estilo e pausas apertadas (`apertar_pausas.py`).
 >
+> - PRÓXIMOS VÍDEOS (pedido do usuário): MAIS MOVIMENTO DOS PERSONAGENS e IMAGENS MAIS PRECISAS.
+>   - Metas: >= 50 % dos elementos com ação e >= 70 % dos bonecos se mexendo (o `--check` mede).
+>   - Cada foto mostra exatamente o que a frase diz, conferida a olho antes de usar.
+>   - Ver a seção 6 do modelo.
+>
 > Motor: `scripts/quadro.py` + `scripts/render_quadro.py`, sempre com `--check` dando erros 0 e avisos 0. Exemplo: `scripts/storyboard_tropas_especiais.py`. O fluxo antigo, azul-marinho com câmera (`render_longo.py`), continua disponível só para os vídeos já feitos nele.
 
 Antes de escrever qualquer coisa, leia `references/relatorio-completo.md` (análise de 3 vídeos do canal: formato, storytelling, narração, visual, retenção e CTAs). Use `references/template-roteiro.md` como molde do roteiro.

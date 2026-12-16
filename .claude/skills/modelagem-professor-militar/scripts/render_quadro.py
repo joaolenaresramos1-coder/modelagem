@@ -338,6 +338,15 @@ def conferir(blocos, cart, insc, total):
                     m1, m2 = _area_tinta(e1, cx), _area_tinta(e2, cx)
                     if m1.shape == m2.shape and m1.size and (m1 & m2).sum() > 60:
                         msg("ERRO", f"sobreposição: '{e1.frase}' x '{e2.frase}' ({(m1 & m2).sum()} px)")
+    # MOVIMENTO (pedido do usuário: "o vídeo de referência tem mais movimento dos personagens")
+    els = [e for bl in blocos for pg in bl["paginas"] if pg["nome"] != "apelido" for e in pg["els"]]
+    acao = [e for e in els if e.dyn is not None]
+    gente = [e for e in els if e.sp.kind in ("boneco", "grupo")]; gente_mov = [e for e in gente if e.dyn is not None]
+    p_acao = len(acao) / max(1, len(els)); p_gente = len(gente_mov) / max(1, len(gente))
+    print(f"\nmovimento: {len(acao)}/{len(els)} elementos com ação ({p_acao:.0%}; meta >= 50%)  |  "
+          f"personagens se mexendo: {len(gente_mov)}/{len(gente)} ({p_gente:.0%}; meta >= 70%)")
+    if p_acao < 0.5: msg("AVISO", f"pouca ação: só {p_acao:.0%} dos elementos se mexem (meta >= 50%)")
+    if gente and p_gente < 0.7: msg("AVISO", f"personagens parados: só {p_gente:.0%} se mexem (meta >= 70%); use as ações de quadro_acao")
     todos.sort(); gaps = np.diff(todos) if len(todos) > 1 else np.array([0])
     for a, b in zip(todos, todos[1:]):
         if b - a > 4.0: msg("AVISO", f"{b - a:.1f} s sem nada entrar ({a:.1f}–{b:.1f})")

@@ -130,7 +130,37 @@ Exemplo completo: `scripts/storyboard_tropas_especiais.py` (prévia "Cada tipo d
 5. Renderize sem `--check`. Um vídeo de 3,5 min leva cerca de 30 s com 4 processos.
 6. Entregue sempre com `roteiros/<tema>_titulo-descricao.md`, com os capítulos reais.
 
-## 6. Física e lógica também valem aqui
+## 6. Movimento e imagens precisas (pedido do usuário depois de "Cada tipo de tropa especial")
+
+O vídeo completo de tropas especiais foi aprovado ("não tá ruim"), mas com dois pontos a melhorar em TODOS os próximos:
+
+**Mais movimento dos personagens.** Lá, só 17 % dos elementos tinham ação, e só 3 de 30 bonecos se mexiam.
+- Meta: >= 50 % dos elementos com ação e >= 70 % dos personagens se mexendo. O `--check` mede e avisa.
+- Boneco não entra só "deslizando e parando". Ele FAZ a frase:
+  - anda até o lugar;
+  - corre, pula, cai, levanta;
+  - aponta, acena, coça a cabeça, se assusta (pulinho);
+  - carrega peso, mira, nada, rema, sobe em corda;
+  - comemora; desiste e toca o sino.
+- Grupos marcham, correm em fila, carregam o bote.
+- O que estiver parado na página respira:
+  - piscada;
+  - balanço leve;
+  - olhar que acompanha o elemento novo.
+- Antes de escrever o storyboard, crie em `quadro_acao.py` as ações de personagem que o roteiro pede, se ainda não existirem.
+
+**Imagens mais precisas.**
+- Para cada foto, busque a cena EXATA da frase: o evento, a unidade, o lugar, o equipamento e o ano. Não serve "um soldado qualquer".
+- Comece pelas categorias específicas do Commons (a operação, a unidade, a pessoa) e só depois as genéricas.
+- ABRA e OLHE cada foto antes de usar:
+  - a legenda tem que dizer o que a imagem mostra de verdade;
+  - se for reconstituição, ilustração ou cena de filme, a legenda diz isso.
+- Se nada bate com a frase, desenhe. Foto que "quase combina" engana quem assiste. Exemplos do vídeo de tropas:
+  - a foto de "BOPE" era um barco num lago e foi descartada;
+  - a de Tabas mostrava autoridades no local, não os destroços.
+- Mire 1 a 2 fotos reais por item, e mais quando existirem boas.
+
+## 7. Física e lógica também valem aqui
 
 - Ninguém fica em pé na água ou no ar.
 - No mar, a pessoa está **num bote**, **nadando** (só a cabeça para fora) ou **mergulhando**.
