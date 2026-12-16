@@ -97,7 +97,7 @@ Exemplo completo: `scripts/storyboard_tropas_especiais.py` (prévia "Cada tipo d
    ```
 3. Aperte as pausas:
    ```
-   apertar_pausas.py narr.wav narr_apertada.wav 0.3 0.22
+   apertar_pausas.py narr.wav narr_apertada.wav          # padrão: pausas até 0,4 s; 0,7 s entre blocos
    ```
    Depois converta para 16 kHz e rode `tr_words.py` NO ÁUDIO APERTADO.
 3. Storyboard `storyboard_<tema>.py`:
@@ -118,6 +118,15 @@ Exemplo completo: `scripts/storyboard_tropas_especiais.py` (prévia "Cada tipo d
      - página longa (> 14 s) ou com um elemento só;
      - mais de 4 s sem nada entrar.
    - Olhe a folha (`PREVIEW_PAG=1` mostra a 2ª folha).
+   - Também confere o TEMPO DE VER: cada elemento fica >= 1,5 s na tela e a ação dele (X na grade, explosões, contador,
+     carimbo) termina >= 0,9 s antes da página trocar. Pedido do usuário: "deixar um pouco mais lento, só o tempo de a pessoa conseguir ver".
+4b. Onde a narração corre demais, NÃO corte a ação: estique a pausa ali mesmo:
+   ```
+   python3 esticar_pausas.py storyboard_<tema> narr_apertada.wav words.json narr_final.wav words_final.json
+   ```
+   Ele insere o silêncio que falta no meio da pausa antes da página seguinte e empurra as palavras. Depois use
+   `narr_final.wav` + `words_final.json` no `--check` e no render. Sempre que mudar o storyboard, rode de novo a partir
+   do áudio apertado.
 5. Renderize sem `--check`. Um vídeo de 3,5 min leva cerca de 30 s com 4 processos.
 6. Entregue sempre com `roteiros/<tema>_titulo-descricao.md`, com os capítulos reais.
 

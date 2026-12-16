@@ -370,6 +370,19 @@ def bandeira(pais, rot=None, w=150, h=96):
     elif pais == "paquistao":
         d.rectangle([0, 0, W2, H2], fill=(20, 100, 50)); d.rectangle([0, 0, W2 * 0.25, H2], fill=(255, 255, 255))
         d.ellipse([W2 * 0.42, H2 * 0.2, W2 * 0.78, H2 * 0.8], fill=(255, 255, 255)); d.ellipse([W2 * 0.48, H2 * 0.16, W2 * 0.82, H2 * 0.72], fill=(20, 100, 50))
+    elif pais == "israel":
+        d.rectangle([0, 0, W2, H2], fill=(255, 255, 255))
+        for y0 in (0.1, 0.76): d.rectangle([0, H2 * y0, W2, H2 * (y0 + 0.14)], fill=(20, 60, 170))
+        cx, cy, r = W2 / 2, H2 / 2, H2 * 0.17
+        for a0 in (-math.pi / 2, math.pi / 2):
+            d.polygon([(cx + r * math.cos(a0 + i * 2 * math.pi / 3), cy + r * math.sin(a0 + i * 2 * math.pi / 3)) for i in range(3)], outline=(20, 60, 170), width=int(3 * K))
+    elif pais == "uganda":
+        for i, c in enumerate(((20, 20, 20), (250, 210, 0), (210, 30, 30)) * 2): d.rectangle([0, i * H2 / 6, W2, (i + 1) * H2 / 6], fill=c)
+        d.ellipse([W2 / 2 - H2 * 0.2, H2 * 0.3, W2 / 2 + H2 * 0.2, H2 * 0.7], fill=(255, 255, 255))
+    elif pais == "russia":
+        for i, c in enumerate(((255, 255, 255), (30, 60, 170), (210, 30, 30))): d.rectangle([0, i * H2 / 3, W2, (i + 1) * H2 / 3], fill=c)
+    elif pais == "afeganistao":
+        for i, c in enumerate(((20, 20, 20), (200, 30, 30), (30, 130, 60))): d.rectangle([i * W2 / 3, 0, (i + 1) * W2 / 3, H2], fill=c)
     elif pais == "franca":
         for i, c in enumerate(((30, 50, 140), (255, 255, 255), (210, 30, 40))): d.rectangle([i * W2 / 3, 0, (i + 1) * W2 / 3, H2], fill=c)
     elif pais == "urss":
@@ -409,7 +422,9 @@ def check(ok=True):
 
 def proibido(sp=None, r=70):
     p = Pen(500, 500)
-    if sp is not None: p.paste(sp, 0, 0)
+    if sp is not None:   # o símbolo fica CENTRADO no desenho (não na âncora, que pode ser o pé)
+        p.paste(sp, -(sp.w / 2 - sp.ax), -(sp.h / 2 - sp.ay))
+        r = max(r, min(150, 0.62 * max(sp.w, sp.h)))
     p.circ(0, 0, r, None, (210, 45, 45), 10); p.line([(-r * 0.7, -r * 0.7), (r * 0.7, r * 0.7)], 10, (210, 45, 45))
     return p.sprite("icone", "pop")
 

@@ -17,8 +17,9 @@ def ease(p): p = min(1.0, max(0.0, p)); return 1 - (1 - p) ** 3
 def ease_io(p): p = min(1.0, max(0.0, p)); return p * p * (3 - 2 * p)
 
 class Dyn:
-    def __init__(s, fn, fim=None, kind="obj", sons=(), ref_t=None):
-        s.fn, s.fim, s.kind, s.sons = fn, fim, kind, list(sons)
+    def __init__(s, fn, fim=None, kind="obj", sons=(), ref_t=None, pos_marco=1.2):
+        """pos_marco = quanto tempo a ação dura depois do último marco (o --check exige que termine antes da página trocar)"""
+        s.fn, s.fim, s.kind, s.sons, s.pos_marco = fn, fim, kind, list(sons), pos_marco
         rt = ref_t if ref_t is not None else (fim if fim is not None else 4.0)
         sp, _, _ = fn(rt, [rt - 1.0, rt - 0.5, rt])
         s.ref = sp; s.ref.kind = kind
@@ -93,7 +94,7 @@ def grade_homens(n=55, vivos=20, cols=11, r=11, cor=(212, 186, 132), rot=None):
                 p.dot(x - 3.5, y + 1, 1.4); p.dot(x + 3.5, y + 1, 1.4)
         if rot: p.rotulo(rot, 10)
         return p.sprite("icone"), 0, 0
-    return Dyn(fn, None, "icone", [(0.0, "tique", 0.3), ("m0", "riscos", 0.6)], ref_t=3.0)
+    return Dyn(fn, None, "icone", [(0.0, "tique", 0.3), ("m0", "riscos", 0.6)], ref_t=3.0, pos_marco=1.2)
 
 # ------------------------------------------------------------------ números e textos
 def contador(a, b, dur=0.9, unidade=None, sub=None, sz=78, fmt="{:.0f}", prefixo=""):
@@ -174,7 +175,7 @@ def avioes_explodem(n=3, gap=230, s=0.85, rot=None, intervalo=0.4):
         if rot: p.text(0, av.h - av.ay + 34, rot, "alegi", 22, ROT)
         return p.sprite("objeto"), 0, 0
     sons = [("m0", "boom", 0.9), ("m0+0.4", "boom", 0.75), ("m0+0.8", "boom", 0.7)][:n]
-    return Dyn(fn, None, "objeto", sons, ref_t=0.5)
+    return Dyn(fn, None, "objeto", sons, ref_t=0.5, pos_marco=intervalo * (n - 1) + 0.6)
 
 def fantasma(sp_fn, alpha=0.4):
     """algo que 'não existe': entra transparente e tracejado; no marco 0 some num puf"""
@@ -192,7 +193,7 @@ def fantasma(sp_fn, alpha=0.4):
                 p.circ(math.cos(ang) * rr, -sp.ay / 2 + math.sin(ang) * rr * 0.6, 18 + 20 * k, (170, 170, 170, int(160 * (1 - k))), None)
             out = p.sprite("grupo")
         return out, 0, 0
-    return Dyn(fn, None, "grupo", [("m0", "puf", 0.6)], ref_t=0.1)
+    return Dyn(fn, None, "grupo", [("m0", "puf", 0.6)], ref_t=0.1, pos_marco=0.7)
 
 # ------------------------------------------------------------------ foto real
 _FOTOS = {}

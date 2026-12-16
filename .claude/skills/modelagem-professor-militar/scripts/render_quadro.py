@@ -312,6 +312,13 @@ def conferir(blocos, cart, insc, total):
             print(f"   [{pg['nome']}] {pg['t0']:7.2f} ({d:4.1f} s, {len(pg['els'])} el.)  " + " | ".join(f"{e.t0:6.2f} {e.frase[:22]}" for e in pg["els"]))
             if d > 14: msg("AVISO", f"página longa ({d:.1f} s) em {pg['t0']:.1f}")
             if pg["nome"] != "apelido" and d > 3 and len(pg["els"]) < 2: msg("AVISO", f"página com 1 elemento só em {pg['t0']:.1f}")
+            # dar tempo de VER: cada elemento fica >= 1,5 s na tela e a ação dele acaba >= 0,9 s antes da página trocar
+            for e in pg["els"]:
+                if e.dyn is not None:
+                    fim_acao = e.t0 + (e.marcos[-1] + e.dyn.pos_marco if e.marcos else (e.dyn.fim if e.dyn.fim is not None else 0.8))
+                else: fim_acao = e.t0 + e.dur
+                if pg["t1"] - e.t0 < 1.5: msg("ERRO", f"'{e.frase}' fica só {pg['t1'] - e.t0:.1f} s na tela (mín. 1,5 s)")
+                elif pg["t1"] - fim_acao < 0.9: msg("ERRO", f"a ação de '{e.frase}' termina {pg['t1'] - fim_acao:.1f} s antes da página trocar (mín. 0,9 s)")
             todos += [e.t0 for e in pg["els"]]
             cxs = [(e, e.caixa()) for e in pg["els"]]
             for e, c in cxs:
