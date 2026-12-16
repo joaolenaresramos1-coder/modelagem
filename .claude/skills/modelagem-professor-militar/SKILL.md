@@ -5,6 +5,14 @@ description: Modelar vídeos no formato do canal "Professor Militar" (vídeos-li
 
 # Modelagem do canal "Professor Militar"
 
+> **MODELO ATUAL: QUADRO BRANCO.** Desde o vídeo "Cada tipo de tropa especial", todo vídeo novo segue `references/modelo_quadro_branco.md`:
+> - página off-white, câmera parada, cabeçalho fixo por item;
+> - um elemento novo a cada ~1,5 s, que entra com um movimento curto e depois fica parado;
+> - página limpa a cada ~8 s;
+> - só narração, sem música.
+>
+> Motor: `scripts/quadro.py` + `scripts/render_quadro.py`, sempre com `--check` dando erros 0 e avisos 0. Exemplo: `scripts/storyboard_tropas_especiais.py`. O fluxo antigo, azul-marinho com câmera (`render_longo.py`), continua disponível só para os vídeos já feitos nele.
+
 Antes de escrever qualquer coisa, leia `references/relatorio-completo.md` (análise de 3 vídeos do canal: formato, storytelling, narração, visual, retenção e CTAs). Use `references/template-roteiro.md` como molde do roteiro.
 
 ## Passo a passo

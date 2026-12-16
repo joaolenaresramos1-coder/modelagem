@@ -9,7 +9,10 @@ FD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "f
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 _FILES = {"osw": "oswald-latin-700-normal.woff", "osw5": "oswald-latin-500-normal.woff",
           "mon": "montserrat-latin-700-normal.woff", "mon8": "montserrat-latin-800-normal.woff",
-          "comic": "comic-neue-latin-700-normal.woff", "serif": "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"}
+          "comic": "comic-neue-latin-700-normal.woff", "serif": "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+          "aleg": "alegreya-sans-latin-400-normal.woff", "alegb": "alegreya-sans-latin-700-normal.woff",
+          "alegi": "alegreya-sans-latin-400-italic.woff", "alegi5": "alegreya-sans-latin-500-italic.woff",
+          "alegib": "alegreya-sans-latin-700-italic.woff", "mao": "patrick-hand-latin-400-normal.woff"}
 _fc = {}
 def font(name, size):
     k = (name, int(size))
