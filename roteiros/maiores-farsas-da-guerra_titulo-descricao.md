@@ -1,4 +1,4 @@
-# As maiores farsas da guerra (5:18)
+# As maiores farsas da guerra (5:21)
 
 ## Título
 As Maiores Farsas da Guerra (e Todas Aconteceram de Verdade)
@@ -36,4 +36,4 @@ As fotos foram convertidas para preto e branco e recortadas. Clifton James, Juan
 
 #farsasdaguerra #segundaguerramundial #exercitofantasma #operacaomincemeat #explicacaomilitar
 
-Duração final: 5:18
+Duração final: 5:21
