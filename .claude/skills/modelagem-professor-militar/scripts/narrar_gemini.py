@@ -20,12 +20,55 @@ def norm(s):
     return re.sub(r"[^a-z0-9 ]", " ", s).split()
 
 _m = []
-def ouvir(wav):
+def _palavras(wav):
     from faster_whisper import WhisperModel
     if not _m: _m.append(WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=4))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-ar", "16000", wav + ".16.wav"], check=True)
     w = wave.open(wav + ".16.wav"); a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
-    return " ".join(x.text for x in _m[0].transcribe(a, language="pt")[0])
+    segs = _m[0].transcribe(a, language="pt", word_timestamps=True)[0]
+    return [(x.start, x.word) for sg in segs for x in sg.words]
+
+def ouvir(wav):
+    return " ".join(w for _, w in _palavras(wav))
+
+def recorta_instrucao(wav, bloco):
+    """O TTS às vezes LÊ as notas de estilo antes do texto (dez/2026). Acha onde o texto do bloco começa e corta antes."""
+    pw = _palavras(wav); alvo = norm(bloco)[:5]
+    toks = [(t, norm(w)) for t, w in pw]; flat = [(t, x) for t, ws in toks for x in ws]
+    melhor, t_ini = 0.0, None
+    for i in range(len(flat)):
+        janela = [x for _, x in flat[i:i + 5]]
+        r = difflib.SequenceMatcher(None, alvo, janela).ratio()
+        if r > melhor + 1e-6: melhor, t_ini = r, flat[i][0]
+        if r >= 0.99: break
+    if t_ini is None or t_ini < 0.6 or melhor < 0.6: return 0.0
+    w = wave.open(wav); sr = w.getframerate(); a = w.readframes(w.getnframes()); w.close()
+    corte = int(max(0.0, t_ini - 0.12) * sr) * 2
+    w = wave.open(wav, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(a[corte:]); w.close()
+    return t_ini
+
+def corta_repeticao(wav, bloco):
+    """Às vezes o TTS lê o bloco DUAS vezes seguidas (dez/2026). Acha o recomeço do texto depois do fim e corta ali."""
+    pw = _palavras(wav); alvo = norm(bloco)[:5]; n = len(norm(bloco))
+    flat = [(t, x) for t, w in pw for x in norm(w)]
+    for i in range(max(5, int(n * 0.6)), len(flat) - 3):
+        if difflib.SequenceMatcher(None, alvo, [x for _, x in flat[i:i + 5]]).ratio() >= 0.8:
+            w = wave.open(wav); sr = w.getframerate(); a = w.readframes(w.getnframes()); w.close()
+            # corta no meio do MAIOR silêncio entre a última palavra da 1ª leitura e a 1ª da 2ª (o carimbo do whisper erra uns décimos)
+            x = np.abs(np.frombuffer(a, dtype=np.int16).astype(np.float32))
+            j0 = int((flat[i - 1][0] + 0.15) * sr); j1 = min(len(x), int((flat[i][0] + 0.6) * sr))
+            k = int(0.02 * sr); en = np.convolve(x[j0:j1], np.ones(k) / k, "same"); quieto = en < 0.03 * max(1.0, x.max())
+            best, run, ini, bi = 0, 0, 0, None
+            for j, q in enumerate(quieto):
+                if q:
+                    if run == 0: ini = j
+                    run += 1
+                    if run > best: best, bi = run, ini
+                else: run = 0
+            corte = j0 + (bi + best // 2 if bi is not None else int(np.argmin(en)))
+            w = wave.open(wav, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(a[:corte * 2]); w.close()
+            return len(x) / sr - corte / sr
+    return 0.0
 
 for i, b in enumerate(blocos):
     txt, wav = f"{pasta}/{i:02d}.txt", f"{pasta}/{i:02d}.wav"
@@ -33,6 +76,10 @@ for i, b in enumerate(blocos):
     for tent in range(8):
         r = subprocess.run(["python3", f"{AQUI}/tts_gemini.py", txt, wav, voz, modelo] + ([estilo] if estilo else []), capture_output=True, text=True)
         if r.returncode != 0: print(f"{i:02d} erro da API, esperando 30 s"); time.sleep(30); continue
+        cortou = recorta_instrucao(wav, b)
+        if cortou: print(f"{i:02d} cortei {cortou:.1f} s de instrução lida em voz alta", flush=True)
+        rep = corta_repeticao(wav, b)
+        if rep: print(f"{i:02d} cortei {rep:.1f} s de texto repetido", flush=True)
         ratio = difflib.SequenceMatcher(None, norm(b), norm(ouvir(wav))).ratio()
         print(f"{i:02d} {r.stdout.strip()} conferência={ratio:.2f}", flush=True)
         if ratio >= 0.85: break

@@ -14,9 +14,7 @@ def necessidades(blocos, folga):
     for pg in todas:
         falta = 0.0
         for e in pg["els"]:
-            if e.dyn is not None:
-                fim = e.t0 + (e.marcos[-1] + e.dyn.pos_marco if e.marcos else (e.dyn.fim if e.dyn.fim is not None else 0.8))
-            else: fim = e.t0 + e.dur
+            fim = R.fim_da_acao(e)
             falta = max(falta, 1.5 - (pg["t1"] - e.t0), 0.9 - (pg["t1"] - fim))
         if falta > 0: out.append((pg["t1"], round(falta + folga, 2)))
     return out

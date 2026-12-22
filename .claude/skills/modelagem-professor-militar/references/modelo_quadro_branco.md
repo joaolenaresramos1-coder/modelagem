@@ -148,6 +148,14 @@ O vídeo completo de tropas especiais foi aprovado ("não tá ruim"), mas com do
   - balanço leve;
   - olhar que acompanha o elemento novo.
 - Antes de escrever o storyboard, crie em `quadro_acao.py` as ações de personagem que o roteiro pede, se ainda não existirem.
+- **Use `atores.py` (boneco articulado, com braços e pernas por cinemática inversa) para TODO personagem:**
+  - `AT.ator(chapeu, cor, expr, acoes=[(pose, quando)], entra=("anda"|"corre", dist, dur), fala=(quando, dur), rot=..., vira=-1)`;
+  - poses: aponta, acena, susto, maos_cabeca, coca, pensa, bracos_cruzados, maos_quadril, comemora, levanta, agacha, binoculo, escreve, continencia, fala, empurra, pula, ri, nega, sim, cai;
+  - `quando` em segundos depois de chegar ou `"m0"` / `"m1+0.3"` (marcos do storyboard: a pose acontece na palavra certa);
+  - respira e pisca sozinho; `AT.turma(n, ...)` faz um grupo com as ações defasadas;
+  - chapéus: capacete, boina, quepe, fedora (espião), coco (civil britânico).
+- Objetos com ação própria ficam num `desenhos_<tema>.py` (ex.: `desenhos_farsas.py`: tanque inflando, soldados levantando o tanque, navio sendo pintado, periscópio, corpo à deriva até a praia, túmulo que ganha o nome).
+- Dyn que nunca congela (`fim=None`) deve declarar `acao_fim` (quando a ação termina) e `parado=False`; o `--check` e o `esticar_pausas.py` usam isso. No vídeo das farsas: 50 % dos elementos com ação e 93 % dos personagens se mexendo.
 
 **Imagens mais precisas.**
 - Para cada foto, busque a cena EXATA da frase: o evento, a unidade, o lugar, o equipamento e o ano. Não serve "um soldado qualquer".
@@ -159,6 +167,11 @@ O vídeo completo de tropas especiais foi aprovado ("não tá ruim"), mas com do
   - a foto de "BOPE" era um barco num lago e foi descartada;
   - a de Tabas mostrava autoridades no local, não os destroços.
 - Mire 1 a 2 fotos reais por item, e mais quando existirem boas.
+- **Quando o Commons bloquear (erro 429, comum), use a Library of Congress** (loc.gov), que tem milhares de fotos de domínio público das duas guerras (Bain News Service, Office of War Information, U.S. Army Signal Corps):
+  - busca: `https://www.loc.gov/photos/?q=<termo>&fo=json`;
+  - o item: `https://www.loc.gov/item/<id>/?fo=json` (campo `resources[0].files`);
+  - o crédito vai na descrição com o link do item. Foi daí que vieram os navios zebra de 1918, Montgomery de boina, o Dia D, Churchill e Patton na Sicília.
+- Pessoa sem foto livre (ex.: Clifton James, Juan Pujol García) vira boneco desenhado, e a descrição avisa.
 
 ## 7. Física e lógica também valem aqui
 

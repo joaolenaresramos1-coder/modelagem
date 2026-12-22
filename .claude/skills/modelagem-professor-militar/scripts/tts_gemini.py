@@ -7,7 +7,17 @@ out = sys.argv[2]; voz = sys.argv[3] if len(sys.argv) > 3 else "Brio"
 modelo = sys.argv[4] if len(sys.argv) > 4 else "gemini-3.8-flash-tts"
 estilo = sys.argv[5] if len(sys.argv) > 5 else ""
 if estilo and __import__("os").path.isfile(estilo): estilo = open(estilo, encoding="utf-8").read().strip()
-body = {"contents": [{"parts": [{"text": (f"### DIRECTOR'S NOTES\n{estilo}\n\n#### TRANSCRIPT\n{txt}") if estilo else txt}]}],
+MODO = __import__("os").environ.get("TTS_ESTILO", "notas")   # notas | curto | perfil (o narrar_gemini corta a instrução se ela for lida)
+if estilo and MODO == "perfil":
+    # modelo completo do guia de TTS do Gemini: perfil + cena + notas + transcrição
+    conteudo = (f"# AUDIO PROFILE: Narrador brasileiro\n## THE SCENE: estúdio de um canal do YouTube\n"
+                f"### DIRECTOR'S NOTES\n{estilo}\n\n#### TRANSCRIPT\n{txt}")
+elif estilo and MODO == "curto":
+    # uma linha de estilo antes do texto (o guia usa "Say cheerfully: ...")
+    conteudo = f"Diga em português do Brasil, com energia, ritmo rápido e tom de quem conta um segredo para um amigo:\n{txt}"
+else:
+    conteudo = (f"### DIRECTOR'S NOTES\n{estilo}\n\n#### TRANSCRIPT\n{txt}") if estilo else txt
+body = {"contents": [{"role": "user", "parts": [{"text": conteudo}]}],
         "generationConfig": {"responseModalities": ["AUDIO"],
                              "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voz}}}}}
 req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",

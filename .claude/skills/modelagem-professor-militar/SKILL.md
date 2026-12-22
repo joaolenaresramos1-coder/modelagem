@@ -15,6 +15,9 @@ description: Modelar vídeos no formato do canal "Professor Militar" (vídeos-li
 >   - Metas: >= 50 % dos elementos com ação e >= 70 % dos bonecos se mexendo (o `--check` mede).
 >   - Cada foto mostra exatamente o que a frase diz, conferida a olho antes de usar.
 >   - Ver a seção 6 do modelo.
+>   - Personagens = `atores.py` (boneco articulado que anda, corre, aponta, leva susto, cai, fala e pisca). Exemplo completo: `scripts/storyboard_farsas_guerra.py`.
+>   - Fotos: se o Commons der 429, use a Library of Congress (loc.gov), domínio público, com o link do item no crédito.
+>   - Voz Gemini (dez/2026): às vezes LÊ as notas de estilo em voz alta ou lê o bloco duas vezes. O `narrar_gemini.py` corta as duas coisas sozinho e confere o texto (>= 0,85). A cota grátis é de 10 pedidos por dia por modelo: não gaste com testes.
 >
 > Motor: `scripts/quadro.py` + `scripts/render_quadro.py`, sempre com `--check` dando erros 0 e avisos 0. Exemplo: `scripts/storyboard_tropas_especiais.py`. O fluxo antigo, azul-marinho com câmera (`render_longo.py`), continua disponível só para os vídeos já feitos nele.
 

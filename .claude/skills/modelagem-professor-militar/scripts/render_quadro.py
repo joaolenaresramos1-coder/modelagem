@@ -297,6 +297,15 @@ def _area_tinta(e, cx):
     a = np.asarray(e.sp.img.getchannel("A"))[max(0, y0):max(0, y1), max(0, x0):max(0, x1)]
     return a > 60
 
+def fim_da_acao(e):
+    """quando a ação do elemento termina (o --check e o esticar_pausas usam a mesma conta)"""
+    if e.dyn is None: return e.t0 + e.dur
+    d = e.dyn; fins = []
+    if d.fim is not None: fins.append(d.fim)
+    if getattr(d, "acao_fim", None) is not None: fins.append(d.acao_fim)
+    if e.marcos: fins.append(e.marcos[-1] + d.pos_marco)
+    return e.t0 + (max(fins) if fins else 0.8)
+
 def conferir(blocos, cart, insc, total):
     erros = avisos = 0; durs = []; nels = []
     def msg(tipo, s):
@@ -314,9 +323,7 @@ def conferir(blocos, cart, insc, total):
             if pg["nome"] != "apelido" and d > 3 and len(pg["els"]) < 2: msg("AVISO", f"página com 1 elemento só em {pg['t0']:.1f}")
             # dar tempo de VER: cada elemento fica >= 1,5 s na tela e a ação dele acaba >= 0,9 s antes da página trocar
             for e in pg["els"]:
-                if e.dyn is not None:
-                    fim_acao = e.t0 + (e.marcos[-1] + e.dyn.pos_marco if e.marcos else (e.dyn.fim if e.dyn.fim is not None else 0.8))
-                else: fim_acao = e.t0 + e.dur
+                fim_acao = fim_da_acao(e)
                 if pg["t1"] - e.t0 < 1.5: msg("ERRO", f"'{e.frase}' fica só {pg['t1'] - e.t0:.1f} s na tela (mín. 1,5 s)")
                 elif pg["t1"] - fim_acao < 0.9: msg("ERRO", f"a ação de '{e.frase}' termina {pg['t1'] - fim_acao:.1f} s antes da página trocar (mín. 0,9 s)")
             todos += [e.t0 for e in pg["els"]]
@@ -340,8 +347,8 @@ def conferir(blocos, cart, insc, total):
                         msg("ERRO", f"sobreposição: '{e1.frase}' x '{e2.frase}' ({(m1 & m2).sum()} px)")
     # MOVIMENTO (pedido do usuário: "o vídeo de referência tem mais movimento dos personagens")
     els = [e for bl in blocos for pg in bl["paginas"] if pg["nome"] != "apelido" for e in pg["els"]]
-    acao = [e for e in els if e.dyn is not None]
-    gente = [e for e in els if e.sp.kind in ("boneco", "grupo")]; gente_mov = [e for e in gente if e.dyn is not None]
+    acao = [e for e in els if e.dyn is not None and not getattr(e.dyn, "parado", False)]
+    gente = [e for e in els if e.sp.kind in ("boneco", "grupo")]; gente_mov = [e for e in gente if e.dyn is not None and not getattr(e.dyn, "parado", False)]
     p_acao = len(acao) / max(1, len(els)); p_gente = len(gente_mov) / max(1, len(gente))
     print(f"\nmovimento: {len(acao)}/{len(els)} elementos com ação ({p_acao:.0%}; meta >= 50%)  |  "
           f"personagens se mexendo: {len(gente_mov)}/{len(gente)} ({p_gente:.0%}; meta >= 70%)")
@@ -359,7 +366,7 @@ def preview(blocos, out, frame_fn):
     ts = []
     for bl in blocos:
         for pg in bl["paginas"]:
-            fins = [e.t0 + min(e.dur, 2.5) for e in pg["els"] + bl["header"]]
+            fins = [e.t0 + min(e.dur, 2.5) for e in pg["els"] + bl["header"]] + [min(fim_da_acao(e), e.t0 + 6) for e in pg["els"]]
             ts.append(min(pg["t1"] - 0.05, max(fins) + 0.02))
     pag = int(os.environ.get("PREVIEW_PAG", "0")); ts = ts[pag * 20:(pag + 1) * 20]
     cols = 4; rows = math.ceil(len(ts) / cols); tw, th = 480, 270

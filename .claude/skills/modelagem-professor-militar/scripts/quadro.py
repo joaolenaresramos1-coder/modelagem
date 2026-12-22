@@ -57,8 +57,9 @@ class Pen:
         im = sp.img.resize((sp.w * K, sp.h * K), Image.LANCZOS)
         ax, ay = sp.ax * K, sp.ay * K
         if ang:
-            big = Image.new("RGBA", (im.width * 3, im.height * 3), (0, 0, 0, 0)); big.paste(im, (im.width, im.height))
-            cx, cy = im.width + ax, im.height + ay
+            R = int(math.hypot(max(ax, im.width - ax), max(ay, im.height - ay))) + 4   # cabe girando em qualquer ângulo
+            big = Image.new("RGBA", (2 * R, 2 * R), (0, 0, 0, 0)); big.paste(im, (int(R - ax), int(R - ay)))
+            cx, cy = R, R
             big = big.rotate(ang, Image.BICUBIC, center=(cx, cy)); bb = big.getbbox()
             if not bb: return
             im = big.crop(bb); ax, ay = cx - bb[0], cy - bb[1]
@@ -157,6 +158,15 @@ def _chapeu(p, hx, hy, r, tipo, cor):
         p.circ(hx, hy, r, (30, 34, 40), TINTA, 3)                                                 # capuz de neoprene
         p.rect(hx - r * 0.8, hy - r * 0.42, hx + r * 0.8, hy + r * 0.2, (150, 200, 220), TINTA, 3, r=12)  # máscara
         p.line([(hx + r * 0.95, hy - r * 0.1), (hx + r * 1.25, hy - r * 0.9)], 6, (230, 190, 40))          # snorkel
+    elif tipo == "fedora":                                                                         # chapéu de espião
+        c = cor or (70, 64, 58)
+        p.rect(hx - r * 1.25, hy - r * 0.62, hx + r * 1.25, hy - r * 0.48, c, TINTA, 2, r=4)
+        p.poly([(hx - r * 0.78, hy - r * 0.6), (hx - r * 0.66, hy - r * 1.28), (hx, hy - r * 1.14), (hx + r * 0.66, hy - r * 1.28), (hx + r * 0.78, hy - r * 0.6)], c, TINTA, 2)
+        p.rect(hx - r * 0.76, hy - r * 0.78, hx + r * 0.76, hy - r * 0.62, (30, 30, 30), None)
+    elif tipo == "coco":                                                                           # chapéu-coco
+        c = cor or (30, 30, 32)
+        p.rect(hx - r * 1.15, hy - r * 0.62, hx + r * 1.15, hy - r * 0.5, c, TINTA, 2, r=4)
+        p.chord(hx, hy - r * 0.58, r * 0.82, r * 0.78, 180, 360, c); p.arc(hx, hy - r * 0.58, r * 0.82, r * 0.78, 180, 360, 2, TINTA)
     elif tipo == "quepe":
         c = cor or (40, 50, 80)
         p.rect(hx - r * 0.95, hy - r * 1.2, hx + r * 0.95, hy - r * 0.52, c, TINTA, 2, r=6)
@@ -379,6 +389,8 @@ def bandeira(pais, rot=None, w=150, h=96):
     elif pais == "uganda":
         for i, c in enumerate(((20, 20, 20), (250, 210, 0), (210, 30, 30)) * 2): d.rectangle([0, i * H2 / 6, W2, (i + 1) * H2 / 6], fill=c)
         d.ellipse([W2 / 2 - H2 * 0.2, H2 * 0.3, W2 / 2 + H2 * 0.2, H2 * 0.7], fill=(255, 255, 255))
+    elif pais == "espanha":
+        for y0, y1, c in ((0, 0.25, (190, 30, 40)), (0.25, 0.75, (250, 200, 30)), (0.75, 1.0, (190, 30, 40))): d.rectangle([0, H2 * y0, W2, H2 * y1], fill=c)
     elif pais == "russia":
         for i, c in enumerate(((255, 255, 255), (30, 60, 170), (210, 30, 30))): d.rectangle([0, i * H2 / 3, W2, (i + 1) * H2 / 3], fill=c)
     elif pais == "afeganistao":
