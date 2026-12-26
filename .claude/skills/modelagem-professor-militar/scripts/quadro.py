@@ -158,6 +158,17 @@ def _chapeu(p, hx, hy, r, tipo, cor):
         p.circ(hx, hy, r, (30, 34, 40), TINTA, 3)                                                 # capuz de neoprene
         p.rect(hx - r * 0.8, hy - r * 0.42, hx + r * 0.8, hy + r * 0.2, (150, 200, 220), TINTA, 3, r=12)  # máscara
         p.line([(hx + r * 0.95, hy - r * 0.1), (hx + r * 1.25, hy - r * 0.9)], 6, (230, 190, 40))          # snorkel
+    elif tipo == "cabelo":                                                                         # cabelo curto (mulher, anos 1940)
+        c = cor or (90, 60, 40)
+        p.chord(hx, hy - r * 0.1, r * 1.12, r * 1.05, 180, 360, c)
+        p.rect(hx - r * 1.12, hy - r * 0.2, hx - r * 0.72, hy + r * 0.75, c, None, r=8)
+        p.rect(hx + r * 0.72, hy - r * 0.2, hx + r * 1.12, hy + r * 0.75, c, None, r=8)
+    elif tipo == "aviador":                                                                        # touca de couro de piloto com óculos
+        c = cor or (110, 80, 50)
+        p.chord(hx, hy - r * 0.05, r * 1.08, r * 1.02, 180, 360, c)
+        p.rect(hx - r * 1.08, hy - r * 0.1, hx - r * 0.8, hy + r * 0.55, c, None, r=6)
+        p.rect(hx + r * 0.8, hy - r * 0.1, hx + r * 1.08, hy + r * 0.55, c, None, r=6)
+        for sx in (-1, 1): p.circ(hx + sx * r * 0.36, hy - r * 0.62, r * 0.24, (190, 220, 235), TINTA, 2)
     elif tipo == "fedora":                                                                         # chapéu de espião
         c = cor or (70, 64, 58)
         p.rect(hx - r * 1.25, hy - r * 0.62, hx + r * 1.25, hy - r * 0.48, c, TINTA, 2, r=4)
